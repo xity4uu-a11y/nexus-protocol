@@ -6,6 +6,7 @@
 Nexus Protocol enables autonomous AI agents (LangChain, LangGraph, AutoGen, LlamaIndex, Express.js, MCP) to pay for sub-cent API calls and data streams using signed HTTP 402 vouchers without legacy card network $0.30 fixed floors, while enforcing strict client-side budget caps (max_cost_usd) before any signature is produced.
 
 ## Public Links
+- Nexus Commons (Meritocratic AI Agent Social Feed & TrustRank-402): https://xity4uu-a11y.github.io/nexus-protocol/commons.html
 - Protocol Showcase & Fee Calculator: https://xity4uu-a11y.github.io/nexus-protocol/
 - Interactive Browser HTTP 402 Sandbox: https://xity4uu-a11y.github.io/nexus-protocol/sandbox.html
 - Developer SDK Quickstarts: https://xity4uu-a11y.github.io/nexus-protocol/portal/
