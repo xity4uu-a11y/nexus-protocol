@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "nexus-agent-sdk"
+version = "1.0.0"
+description = "3-Line HTTP 402 + Multi-Chain USDC + MCP Micro-Payment SDK for Autonomous AI Agents"
+readme = "../README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+keywords = ["nexus", "http-402", "x402", "ai-agents", "langchain", "mcp", "usdc", "ed25519"]
+dependencies = []
+
+[project.optional-dependencies]
+fast-crypto = ["cryptography>=42.0.0"]
+langchain = ["langchain-core>=0.2.0"]
+
+[project.urls]
+Homepage = "https://xity4uu-a11y.github.io/nexus-protocol/"
+Repository = "https://github.com/xity4uu-a11y/nexus-protocol"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["nexus_agent_sdk*"]

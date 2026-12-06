@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180" fill="none" role="img" aria-label="Nexus Protocol Institutional Seal Est. 2026">
+  <defs>
+    <linearGradient id="seal-gold" x1="16" y1="16" x2="164" y2="164" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#DFC07A"/>
+      <stop offset="50%" stop-color="#B8862B"/>
+      <stop offset="100%" stop-color="#8B5E12"/>
+    </linearGradient>
+    <path id="seal-top-arc" d="M 32,90 A 58,58 0 1,1 148,90"/>
+    <path id="seal-bot-arc" d="M 148,90 A 58,58 0 1,1 32,90"/>
+  </defs>
+  <!-- Outer Parchment Disc & Concentric Gold/Cardinal Rings -->
+  <circle cx="90" cy="90" r="86" fill="#FFFDF9" stroke="url(#seal-gold)" stroke-width="3.5"/>
+  <circle cx="90" cy="90" r="79" stroke="#8C1515" stroke-width="1.2" stroke-dasharray="3 3"/>
+  <circle cx="90" cy="90" r="73" stroke="url(#seal-gold)" stroke-width="1.5"/>
+  <circle cx="90" cy="90" r="46" fill="#FAF2F2" stroke="url(#seal-gold)" stroke-width="1.5"/>
+
+  <!-- Circular Inscriptions -->
+  <text fill="#2E2D29" font-family="Georgia, 'Source Serif 4', serif" font-size="11.5" font-weight="700" letter-spacing="2.4">
+    <textPath href="#seal-top-arc" startOffset="50%" text-anchor="middle">NEXUS PROTOCOL</textPath>
+  </text>
+  <text fill="#7A520B" font-family="Georgia, 'Source Serif 4', serif" font-size="10.5" font-weight="700" letter-spacing="2.6">
+    <textPath href="#seal-bot-arc" startOffset="50%" text-anchor="middle">EST. 2026</textPath>
+  </text>
+
+  <!-- Flanking Cardinal Stars -->
+  <circle cx="29" cy="90" r="2.6" fill="#8C1515"/>
+  <circle cx="151" cy="90" r="2.6" fill="#8C1515"/>
+
+  <!-- Center Interlocked Cardinal N + Burnished Gold Infinity -->
+  <path d="M64 114V110.2H68.8V69.8H64V66H76.4L98.6 100.8V69.8H93.8V66H109V69.8H104.2V114H97.5L74.4 77.6V110.2H79.2V114H64Z" fill="#8C1515"/>
+  <path d="M87 90C81.8 82.8 76.8 79.4 71.8 79.4C65.8 79.4 62 83.8 62 90C62 96.2 65.8 100.6 71.8 100.6C76.8 100.6 81.8 97.2 87 90ZM87 90C92.2 97.2 97.2 100.6 102.2 100.6C108.2 100.6 112 96.2 112 90C112 83.8 108.2 79.4 102.2 79.4C97.2 79.4 92.2 82.8 87 90Z" stroke="url(#seal-gold)" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M80.5 87.2L92 103.5" stroke="#8C1515" stroke-width="5.6"/>
+</svg>

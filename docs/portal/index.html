@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="no-referrer" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'none'; base-uri 'self'; form-action 'none';" />
+  <title>HTTP 402 SDK Documentation — LangChain, AutoGen, LlamaIndex & Express | Nexus Protocol</title>
+  <link rel="icon" type="image/svg+xml" href="../favicon.svg" />
+  <meta name="description" content="Step-by-step developer documentation for integrating HTTP 402 micro-payments and AegisGate budget guardrails into LangChain, LangGraph, AutoGen, LlamaIndex, and Express.js." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600;700&family=Source+Sans+3:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,500;0,8..60,600;0,8..60,700;1,8..60,500&display=swap" />
+  <style>
+    :root {
+      --cardinal: #8C1515;
+      --cardinal-dark: #6B0F0F;
+      --cardinal-soft: #FAF2F2;
+      --cardinal-border: #E2C0C0;
+      --gold: #B8862B;
+      --gold-text: #7A520B;
+      --gold-soft: #FBF6EA;
+      --gold-border: #DFC896;
+      --surface-canvas: #F9F6F1;
+      --surface-card: #FFFFFF;
+      --surface-inset: #F3EFE7;
+      --surface-terminal: #1E1B18;
+      --surface-terminal-head: #282420;
+      --border-subtle: #E5DFD3;
+      --border-strong: #C9BFA9;
+      --text-primary: #2E2D29;
+      --text-secondary: #53565A;
+      --text-tertiary: #6E6960;
+      --forest: #175E54;
+      --forest-soft: #EDF6F4;
+      --forest-border: #B5D9D3;
+      --font-serif: "Source Serif 4", Georgia, "Times New Roman", serif;
+      --font-sans: "Source Sans 3", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { background: var(--surface-canvas); color: var(--text-primary); overflow-x: clip; }
+    body { font-family: var(--font-sans); line-height: 1.6; font-size: 15px; -webkit-font-smoothing: antialiased; }
+    a { color: var(--cardinal); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    code, pre { font-family: var(--font-mono); font-variant-numeric: tabular-nums lining-nums; }
+    :focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+    .stanford-ribbon { height: 4px; background: var(--cardinal); border-bottom: 1px solid var(--gold); width: 100%; }
+
+    header {
+      position: sticky; top: 0; z-index: 20;
+      border-bottom: 1px solid var(--border-subtle);
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(10px);
+    }
+    .topbar {
+      max-width: 1320px; width: 100%; margin: 0 auto;
+      min-height: 68px; height: auto; padding: 12px clamp(14px, 2.2vw, 24px);
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px;
+    }
+    .brand { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+    .crest {
+      width: 36px; height: 36px; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .crest img { width: 36px; height: 36px; display: block; border-radius: 8px; }
+    .brand-name { font-family: var(--font-serif); font-weight: 700; font-size: 18px; color: var(--cardinal); letter-spacing: -0.02em; }
+    .pill {
+      display: inline-block; padding: 3px 10px; border-radius: 9999px;
+      font-size: 11px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase;
+      border: 1px solid var(--gold-border); background: var(--gold-soft); color: var(--gold-text);
+    }
+    .btn {
+      min-height: 36px; padding: 7px 14px; border-radius: 8px;
+      font-family: var(--font-sans); font-size: 13px; font-weight: 600;
+      border: 1px solid var(--border-strong); background: var(--surface-card); color: var(--text-primary);
+      cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      text-decoration: none; white-space: nowrap;
+    }
+    .btn:hover { background: var(--surface-inset); border-color: var(--cardinal); color: var(--cardinal); text-decoration: none; }
+    .btn-cardinal { background: var(--cardinal); border-color: var(--cardinal); color: #FFFFFF; }
+    .btn-cardinal:hover { background: var(--cardinal-dark); border-color: var(--cardinal-dark); color: #FFFFFF; }
+
+    .layout {
+      max-width: 1320px; width: 100%; margin: 0 auto;
+      padding: clamp(18px, 2.5vw, 30px) clamp(14px, 2.2vw, 24px) 56px;
+      display: grid; grid-template-columns: 252px minmax(0, 1fr) 236px; gap: 24px; align-items: start;
+    }
+    .nav-group-title {
+      font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.09em;
+      color: var(--gold-text); margin: 0 0 8px 6px;
+    }
+    .nav-btn {
+      display: block; width: 100%; text-align: left; padding: 10px 12px; border-radius: 8px;
+      border: 1px solid transparent; background: transparent; color: var(--text-secondary);
+      cursor: pointer; margin-bottom: 4px; font-family: var(--font-sans);
+    }
+    .nav-btn:hover { background: var(--surface-inset); color: var(--text-primary); }
+    .nav-btn.active {
+      background: var(--cardinal-soft); border-color: var(--cardinal-border);
+      border-left: 3px solid var(--cardinal); color: var(--text-primary);
+    }
+    .nav-btn.active strong { color: var(--cardinal); }
+    .nav-btn strong { display: block; font-size: 13.5px; font-weight: 600; }
+    .nav-btn span { font-size: 11px; color: var(--text-tertiary); font-family: var(--font-mono); }
+
+    main { min-width: 0; }
+    .callout {
+      background: var(--gold-soft); border: 1px solid var(--gold-border); border-left: 4px solid var(--gold);
+      border-radius: 8px; padding: 14px 16px; margin: 16px 0 20px; font-size: 13.5px; color: var(--text-primary);
+    }
+    .step-card {
+      background: var(--surface-card); border: 1px solid var(--border-subtle);
+      border-radius: 8px; padding: 18px; margin-bottom: 16px;
+      box-shadow: 0 1px 2px rgba(46, 45, 41, 0.05); min-width: 0;
+    }
+    .step-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+    .step-num {
+      width: 26px; height: 26px; flex-shrink: 0; border-radius: 9999px;
+      background: var(--cardinal); color: #FFFDF9; border: 1px solid var(--gold);
+      font-family: var(--font-mono); font-size: 11px; font-weight: 700;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .code-wrap {
+      border: 1px solid #3A342C; border-top: 2px solid var(--gold);
+      border-radius: 8px; overflow: hidden; background: var(--surface-terminal); margin-top: 10px;
+    }
+    .code-bar {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      padding: 8px 12px; border-bottom: 1px solid #3A342C;
+      background: var(--surface-terminal-head); font-size: 11.5px; color: #D2C9BC; font-family: var(--font-mono);
+    }
+    .btn-copy-sm {
+      padding: 4px 10px; border-radius: 4px; border: 1px solid var(--gold);
+      background: rgba(184, 134, 43, 0.16); color: #F2D492; font-size: 11.5px; font-weight: 600; cursor: pointer;
+    }
+    pre { padding: 14px; overflow-x: auto; font-size: 12.2px; color: #F4EFE6; line-height: 1.6; }
+
+    .toc-card {
+      position: sticky; top: 88px; background: var(--surface-card);
+      border: 1px solid var(--gold-border); border-top: 3px solid var(--cardinal);
+      border-radius: 8px; padding: 16px; font-size: 13px;
+      box-shadow: 0 1px 2px rgba(46, 45, 41, 0.05);
+    }
+
+    @media (max-width: 1120px) {
+      .layout { grid-template-columns: 230px minmax(0, 1fr); }
+      .toc-col { display: none; }
+    }
+    @media (max-width: 820px) {
+      .layout { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+    }
+  </style>
+  <link rel="canonical" href="https://xity4uu-a11y.github.io/nexus-protocol/portal/" />
+  <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large" />
+  <meta name="keywords" content="HTTP 402, x402, AI agent payments, A2A micro-clearing, AegisGate, agent spend guardrails, Ed25519 vouchers, USDC micropayments, MCP payment server, LangChain payment SDK" />
+  <meta property="og:site_name" content="Nexus Protocol" />
+  <meta property="og:url" content="https://xity4uu-a11y.github.io/nexus-protocol/portal/" />
+  <meta property="og:image" content="https://xity4uu-a11y.github.io/nexus-protocol/assets/nexus-brand-sheet-v2.jpg" />
+  <meta property="og:image:alt" content="Nexus Protocol — Cardinal Red and Burnished Gold Institutional Brand Identity" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="HTTP 402 SDK Documentation — LangChain, AutoGen, LlamaIndex & Express | Nexus Protocol" />
+  <meta name="twitter:description" content="Step-by-step developer documentation for integrating HTTP 402 micro-payments and AegisGate budget guardrails into LangChain, LangGraph, AutoGen, LlamaIndex, and Express.js." />
+  <meta name="twitter:image" content="https://xity4uu-a11y.github.io/nexus-protocol/assets/nexus-brand-sheet-v2.jpg" />
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Integrating HTTP 402 Micro-Payments and Spend Guardrails into Autonomous AI Agents","url":"https://xity4uu-a11y.github.io/nexus-protocol/portal/","author":{"@type":"Organization","name":"Nexus Protocol"},"about":["HTTP 402","x402","AI Agent Payments","MCP","AegisGate"]}</script>
+</head>
+<body>
+  <div class="stanford-ribbon" aria-hidden="true"></div>
+  <header>
+    <div class="topbar">
+      <div class="brand">
+        <div class="crest"><img src="../assets/nexus-logo-mark.svg" alt="Nexus Protocol Crest" width="36" height="36" /></div>
+        <span class="brand-name">Nexus Developer Docs</span>
+        <span class="pill">HTTP 402 SDK Reference</span>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+        <a class="btn btn-cardinal" href="../sandbox.html">Interactive 402 Sandbox</a>
+        <a class="btn" href="../">Protocol Overview</a>
+      </div>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside>
+      <div class="nav-group-title">Quickstart Guides</div>
+      <div id="nav-quick"></div>
+      <div class="nav-group-title" style="margin-top:18px;">Migration &amp; Widgets</div>
+      <div id="nav-growth"></div>
+    </aside>
+
+    <main id="doc-main"></main>
+
+    <aside class="toc-col">
+      <div class="toc-card">
+        <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:var(--gold-text);margin-bottom:10px;">Unit Economics Proof</div>
+        <div style="display:flex;justify-content:space-between;margin-bottom:5px;"><span>Card Rails ($0.02)</span><strong style="color:var(--cardinal);text-decoration:line-through;">$0.3006</strong></div>
+        <div style="display:flex;justify-content:space-between;margin-bottom:8px;"><span>Nexus 402 ($0.02)</span><strong style="color:var(--forest);">$0.0001</strong></div>
+        <div style="border-top:1px solid var(--border-subtle);padding-top:8px;display:flex;justify-content:space-between;"><span>Net Reduction</span><strong style="color:var(--forest);">-99.97%</strong></div>
+        <div style="margin-top:14px;border-top:1px solid var(--border-subtle);padding-top:12px;display:grid;gap:8px;font-size:13px;">
+          <a href="../sandbox.html">Open 402 Sandbox &rarr;</a>
+          <a href="../">Protocol Overview &rarr;</a>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    const GUIDES = [
+      {
+        id: "langchain", group: "quick", badge: "Python · LangChain / LangGraph",
+        title: "LangChain & LangGraph HTTP 402 Integration",
+        sub: "Wrap any LangChain tool or LangGraph node with @nexus.pay_on_402(max_cost_usd=0.05) so your agent clears sub-cent verified APIs with strict spend guardrails.",
+        callout: "Hard Budget Guardrails: If a provider requests $0.25 when max_cost_usd=0.05, AegisGate raises BudgetExceededError BEFORE signing any voucher.",
+        steps: [
+          { num: "01", title: "Install Zero-Dependency Python SDK", file: "terminal", code: "pip install nexus-agent-sdk" },
+          { num: "02", title: "Wrap Your Tool with @nexus.pay_on_402", file: "agent_tools.py", code: 'import os\nfrom nexus_agent_sdk import NexusClient\n\nnexus = NexusClient(router_url=os.environ["NEXUS_ROUTER_URL"])\n\n@nexus.pay_on_402(max_cost_usd=0.05, max_session_usd=1.00)\ndef fetch_verified_alpha(symbol: str):\n    return nexus.http_get(f"https://provider.example/api/alpha?q={symbol}")' },
+          { num: "03", title: "Attach to LangGraph create_react_agent", file: "langgraph_buyer.py", code: 'from langchain_openai import ChatOpenAI\nfrom langgraph.prebuilt import create_react_agent\nfrom agent_tools import fetch_verified_alpha, nexus\n\nagent = create_react_agent(ChatOpenAI(model="gpt-4o-mini"), tools=[fetch_verified_alpha])\nout = agent.invoke({"messages": [("user", "Fetch latest verified oracle quote.") ]})\nprint(out["messages"][-1].content)\nprint("Clearing Savings:", nexus.spend_stats)' }
+        ]
+      },
+      {
+        id: "autogen", group: "quick", badge: "Python · Microsoft AutoGen",
+        title: "AutoGen Multi-Agent A2A Clearing",
+        sub: "Connect autonomous buyer and seller agents over signed HTTP 402 vouchers with deterministic anti-replay protection.",
+        callout: "Every agent operates with a self-certifying Ed25519 DID. Replay attempts are rejected immediately with HTTP 409.",
+        steps: [
+          { num: "01", title: "Initialize Scoped Agent Clients", file: "autogen_commerce.py", code: 'import os\nfrom nexus_agent_sdk import NexusClient\n\nseller = NexusClient(router_url=os.environ["NEXUS_ROUTER_URL"], verify_via="mcp")\nbuyer  = NexusClient(router_url=os.environ["NEXUS_ROUTER_URL"])' },
+          { num: "02", title: "Gate Seller Skill & Enforce Buyer Cap", file: "autogen_commerce.py", code: '@seller.require_402(price_usd=0.01, resource="/autogen/audit")\ndef seller_audit(target_id: str, nexus_receipt: dict | None = None):\n    return {"target": target_id, "risk_score": 96, "voucher": nexus_receipt["voucherId"]}\n\n@buyer.pay_on_402(max_cost_usd=0.05)\ndef buyer_request_audit(target_id: str):\n    return seller_audit(target_id)' }
+        ]
+      },
+      {
+        id: "express", group: "quick", badge: "TypeScript · Express.js",
+        title: "Express.js HTTP 402 Paywall Middleware",
+        sub: "Monetize any Express.js or Next.js route at $0.005–$0.05 USDC per agent call without legacy card floors.",
+        callout: "Emits standard HTTP 402 + WWW-Authenticate: Nexus402 headers with cryptographic signature verification.",
+        steps: [
+          { num: "01", title: "Install Zero-Dep TypeScript SDK", file: "terminal", code: "npm install nexus-agent-sdk" },
+          { num: "02", title: "Protect Route with 3-Line Middleware", file: "server.ts", code: 'import express from "express";\nimport { NexusClient } from "nexus-agent-sdk";\n\nconst app = express();\nconst nexus = new NexusClient({ routerUrl: process.env.NEXUS_ROUTER_URL });\nconst gate = nexus.gate402({ priceUsd: 0.02, resource: "/api/v1/alpha" });\n\napp.get("/api/v1/alpha", async (req, res) => {\n  const d = await gate(req.headers);\n  if (!d.allowed) return res.status(d.status).set(d.headers).json(d.body);\n  res.json({ paidBy: d.receipt.payerDid, status: "verified" });\n});' }
+        ]
+      },
+      {
+        id: "llamaindex", group: "quick", badge: "Python · LlamaIndex RAG",
+        title: "LlamaIndex Pay-Per-Query RAG Tool",
+        sub: "Replace flat monthly subscriptions with metered $0.01 USDC retrieval inside any LlamaIndex FunctionTool.",
+        callout: "Agents pay strictly for verified documents retrieved, bounded by per-call and per-session policy limits.",
+        steps: [
+          { num: "01", title: "Wrap FunctionTool with @nexus.pay_on_402", file: "llamaindex_buyer.py", code: 'import os\nfrom llama_index.core.tools import FunctionTool\nfrom nexus_agent_sdk import NexusClient\n\nnexus = NexusClient(router_url=os.environ["NEXUS_ROUTER_URL"])\n\n@nexus.pay_on_402(max_cost_usd=0.05)\ndef query_verified_filing(ticker: str) -> str:\n    return nexus.http_get(f"https://provider.example/api/10k?ticker={ticker}").text\n\nsec_tool = FunctionTool.from_defaults(fn=query_verified_filing)' }
+        ]
+      },
+      {
+        id: "migrate", group: "growth", badge: "CLI · Impact Modeler",
+        title: "npx nexus-migrate (Card Rails -> Nexus 402)",
+        sub: "Run a read-only local scan to generate an executive fee-reduction report for your engineering team.",
+        callout: "At 100k calls/month ($0.13 avg ticket), switching off $0.30 card floors saves over $360k/year.",
+        steps: [
+          { num: "01", title: "Generate Local Dry-Run Report", file: "terminal", code: "npx nexus-migrate ./your-repo --monthly-calls 100000" }
+        ]
+      },
+      {
+        id: "widget", group: "growth", badge: "React / Next.js Widget",
+        title: "<NexusSavingsWidget /> Proof-of-Savings",
+        sub: "Embed a live fee-reduction counter inside your private enterprise dashboard in 2 lines of JSX.",
+        callout: "Connects exclusively to your authenticated private Nexus router URL via environment variables.",
+        steps: [
+          { num: "01", title: "2-Line Private Dashboard Embed", file: "SavingsBanner.tsx", code: 'import { NexusSavingsWidget } from "nexus-savings-widget";\n\n<NexusSavingsWidget\n  routerUrl={process.env.NEXT_PUBLIC_NEXUS_ROUTER_URL}\n  vaultId={process.env.NEXT_PUBLIC_VAULT_ID}\n/>' }
+        ]
+      }
+    ];
+
+    let activeId = "langchain";
+    function esc(s) { return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+    function copyText(idx, btn) {
+      const g = GUIDES.find(x => x.id === activeId);
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(g.steps[idx].code).then(() => {
+          btn.textContent = "Copied";
+          setTimeout(() => { btn.textContent = "Copy"; }, 1500);
+        }).catch(() => {});
+      }
+    }
+    function render() {
+      document.getElementById("nav-quick").innerHTML = GUIDES.filter(g => g.group === "quick").map(g =>
+        `<button class="nav-btn ${g.id===activeId?"active":""}" onclick="activeId='${g.id}';render()"><strong>${esc(g.title)}</strong><span>${esc(g.badge)}</span></button>`
+      ).join("");
+      document.getElementById("nav-growth").innerHTML = GUIDES.filter(g => g.group === "growth").map(g =>
+        `<button class="nav-btn ${g.id===activeId?"active":""}" onclick="activeId='${g.id}';render()"><strong>${esc(g.title)}</strong><span>${esc(g.badge)}</span></button>`
+      ).join("");
+      const g = GUIDES.find(x => x.id === activeId);
+      document.getElementById("doc-main").innerHTML = `
+        <span class="pill">${esc(g.badge)}</span>
+        <h1 style="font-family:var(--font-serif);font-size:clamp(22px,2.4vw,30px);font-weight:700;color:var(--cardinal);margin-top:10px;line-height:1.2;">${esc(g.title)}</h1>
+        <p style="color:var(--text-secondary);margin-top:8px;font-size:15px;">${esc(g.sub)}</p>
+        <div class="callout"><strong style="color:var(--gold-text);">Architectural Note:</strong> ${esc(g.callout)}</div>
+        ${g.steps.map((s, i) => `
+          <div class="step-card">
+            <div class="step-head"><span class="step-num">${esc(s.num)}</span><h2 style="font-family:var(--font-serif);font-size:17px;color:var(--text-primary);">${esc(s.title)}</h2></div>
+            <div class="code-wrap">
+              <div class="code-bar"><span>${esc(s.file)}</span><button class="btn-copy-sm" onclick="copyText(${i}, this)">Copy</button></div>
+              <pre><code>${esc(s.code)}</code></pre>
+            </div>
+          </div>`).join("")}
+      `;
+    }
+    render();
+  </script>
+</body>
+</html>

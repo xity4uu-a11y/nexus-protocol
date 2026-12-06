@@ -1,0 +1,48 @@
+{
+  "name": "nexus-agent-sdk",
+  "version": "1.0.0",
+  "description": "3-Line HTTP 402 + Multi-Chain USDC + MCP Micro-Payment SDK for Autonomous AI Agents (TypeScript / Node.js)",
+  "type": "module",
+  "license": "MIT",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "keywords": [
+    "nexus",
+    "http-402",
+    "x402",
+    "ai-agents",
+    "mcp",
+    "usdc",
+    "ed25519",
+    "langchain",
+    "micropayments"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/xity4uu-a11y/nexus-protocol.git",
+    "directory": "packages/nexus-agent-sdk/typescript"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "node --import tsx --test --test-concurrency=1 tests/sdk-e2e.test.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.29",
+    "tsx": "^4.19.4",
+    "typescript": "^5.8.3"
+  }
+}

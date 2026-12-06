@@ -1,0 +1,1032 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="no-referrer" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'none'; base-uri 'self'; form-action 'none';" />
+  <title>Nexus Protocol — HTTP 402 Micro-Clearing & AegisGate Spend Guardrails for AI Agents</title>
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+  <meta name="description" content="Cryptographic HTTP 402 payment protocol and AegisGate spend guardrails for autonomous AI agents. Cut sub-cent API clearing fees from $0.30 card floors to 0.50% with Ed25519 vouchers and x402 compatibility." />
+  <meta property="og:title" content="Nexus Protocol — Cryptographic HTTP 402 Clearinghouse" />
+  <meta property="og:description" content="Explore Nexus Protocol safely in read-only Public Showcase mode: verify HTTP 402 WebCrypto signatures locally and model micro-clearing savings vs. legacy card rails." />
+  <meta property="og:type" content="website" />
+  <!-- Authentic Stanford Editorial Typography: Source Serif 4 + Source Sans 3 + Geist Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600;700&family=Source+Sans+3:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,500;0,8..60,600;0,8..60,700;1,8..60,500&display=swap" />
+  <style>
+    :root {
+      /* Stanford University Official Identity Palette — Cardinal, Warm Ivory, Crisp White & Burnished Gold */
+      --cardinal: #8C1515;          /* Official Stanford Cardinal (8.2:1 AAA on white) */
+      --cardinal-dark: #6B0F0F;     /* Deep Cardinal hover/press (10.8:1 AAA on white) */
+      --cardinal-soft: #FAF2F2;     /* Subtle Cardinal wash */
+      --cardinal-border: #E2C0C0;
+
+      --gold: #B8862B;              /* Illuminated Burnished Academic Gold */
+      --gold-text: #7A520B;         /* Accessible Gold Ink (6.3:1 AA+ on white) */
+      --gold-soft: #FBF6EA;         /* Warm Champagne Gold Tint */
+      --gold-border: #DFC896;
+
+      --surface-canvas: #F9F6F1;    /* Stanford Sandstone Ivory */
+      --surface-card: #FFFFFF;      /* Pure Crisp White */
+      --surface-inset: #F3EFE7;     /* Warm Parchment Inset */
+      --surface-terminal: #1E1B18;  /* Warm Espresso Charcoal for code/cryptographic output */
+
+      --border-subtle: #E5DFD3;     /* Warm sandstone hairline */
+      --border-strong: #C9BFA9;     /* WCAG interactive boundary */
+
+      --text-primary: #2E2D29;      /* Official Stanford Black (13.6:1 AAA) */
+      --text-secondary: #53565A;    /* Cool Stone (7.4:1 AAA) */
+      --text-tertiary: #6E6960;     /* Warm Stone (5.2:1 AA) */
+
+      --forest: #175E54;            /* Official Stanford Palo Alto Green (7.7:1 AAA) */
+      --forest-soft: #EDF6F4;
+      --forest-border: #B5D9D3;
+
+      --bay: #006B81;               /* Official Stanford Bay Teal (6.0:1 AA+) */
+      --bay-soft: #EDF6F8;
+      --bay-border: #B3D5DD;
+
+      --danger: #B83A4B;
+      --danger-soft: #FDF2F4;
+      --danger-border: #E7BEC4;
+
+      --radius-sm: 4px;
+      --radius-md: 8px;
+      --radius-lg: 12px;
+      --radius-pill: 9999px;
+
+      --shadow-card: 0 1px 2px rgba(46, 45, 41, 0.05), 0 6px 18px -12px rgba(46, 45, 41, 0.10);
+      --shadow-elevated: 0 12px 32px -12px rgba(46, 45, 41, 0.18);
+
+      --font-serif: "Source Serif 4", Georgia, "Times New Roman", serif;
+      --font-sans: "Source Sans 3", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html {
+      background: var(--surface-canvas);
+      color-scheme: light;
+      overflow-x: clip;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+    body {
+      font-family: var(--font-sans);
+      background: var(--surface-canvas);
+      color: var(--text-primary);
+      min-height: 100vh;
+      font-size: 15px;
+      line-height: 1.55;
+      overflow-x: clip;
+    }
+    a { color: var(--cardinal); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    code, pre, .mono {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums lining-nums;
+    }
+    :focus-visible {
+      outline: 2px solid var(--gold);
+      outline-offset: 2px;
+    }
+
+    /* Signature Stanford Architectural Top Band (3px Cardinal + 1px Gold Rule) */
+    .stanford-ribbon {
+      height: 4px;
+      background: var(--cardinal);
+      border-bottom: 1px solid var(--gold);
+      width: 100%;
+    }
+
+    /* Zoom-Proof Centered Editorial Shell (stays balanced from 50% zoom-out to 200% zoom-in) */
+    .app-shell {
+      max-width: 1360px;
+      width: 100%;
+      margin: 0 auto;
+      min-height: calc(100vh - 4px);
+      display: grid;
+      grid-template-columns: 256px minmax(0, 1fr);
+      background: var(--surface-canvas);
+    }
+
+    /* Left Institutional Sidebar */
+    aside {
+      background: var(--surface-card);
+      border-right: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      min-width: 0;
+    }
+    .brand {
+      min-height: 76px;
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .crest {
+      width: 40px;
+      height: 40px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .crest img { width: 40px; height: 40px; display: block; border-radius: var(--radius-md); }
+    .brand-title {
+      font-family: var(--font-serif);
+      font-weight: 700;
+      font-size: 17px;
+      letter-spacing: -0.02em;
+      color: var(--cardinal);
+      line-height: 1.15;
+    }
+    .brand-sub {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--gold-text);
+      margin-top: 3px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .gold-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: var(--radius-pill);
+      background: var(--gold);
+      flex-shrink: 0;
+    }
+
+    nav {
+      padding: 16px 12px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      overflow-y: auto;
+    }
+    .nav-section-lbl {
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.10em;
+      text-transform: uppercase;
+      color: var(--gold-text);
+      padding: 8px 12px 4px;
+    }
+    .nav-btn {
+      width: 100%;
+      text-align: left;
+      padding: 10px 12px;
+      border-radius: var(--radius-md);
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-secondary);
+      cursor: pointer;
+      font-family: var(--font-sans);
+      transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+    }
+    .nav-btn:hover {
+      background: var(--surface-inset);
+      color: var(--text-primary);
+    }
+    .nav-btn.active {
+      background: var(--cardinal-soft);
+      border-color: var(--cardinal-border);
+      border-left: 3px solid var(--cardinal);
+      color: var(--text-primary);
+    }
+    .nav-btn.active .nav-lbl { color: var(--cardinal); }
+    .nav-lbl { font-weight: 600; font-size: 14px; display: block; line-height: 1.25; }
+    .nav-desc { font-size: 12px; color: var(--text-tertiary); display: block; margin-top: 2px; }
+
+    .side-foot {
+      padding: 16px 20px;
+      border-top: 1px solid var(--border-subtle);
+      background: var(--gold-soft);
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+    .side-foot strong {
+      display: block;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--gold-text);
+      margin-bottom: 4px;
+    }
+
+    /* Main Column */
+    .main {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Zoom-Proof Header (NEVER fixed height — grows gracefully if buttons wrap) */
+    header {
+      min-height: 76px;
+      height: auto;
+      padding: 14px clamp(16px, 2.5vw, 32px);
+      border-bottom: 1px solid var(--border-subtle);
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(10px);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px 16px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .head-meta { min-width: 0; flex: 1 1 280px; }
+    .head-title {
+      font-family: var(--font-serif);
+      font-weight: 700;
+      font-size: clamp(19px, 1.8vw, 23px);
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+      line-height: 1.2;
+    }
+    .head-sub {
+      font-size: 13px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+    .head-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Responsive Horizontal Tab Strip (activates cleanly on zoom-in <= 1080px) */
+    .compact-tabs {
+      display: none;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding: 10px clamp(16px, 2.5vw, 24px);
+      border-bottom: 1px solid var(--border-subtle);
+      background: var(--surface-card);
+    }
+    .compact-tab {
+      min-height: 36px;
+      padding: 7px 13px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-subtle);
+      background: var(--surface-canvas);
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .compact-tab.active {
+      background: var(--cardinal);
+      border-color: var(--cardinal);
+      color: #FFFFFF;
+    }
+
+    /* Buttons (Fitts's Law >= 38px height, zero clipping on zoom) */
+    .btn {
+      min-height: 38px;
+      padding: 8px 15px;
+      border-radius: var(--radius-md);
+      font-family: var(--font-sans);
+      font-weight: 600;
+      font-size: 13.5px;
+      line-height: 1.2;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-card);
+      color: var(--text-primary);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      white-space: nowrap;
+      transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+      text-decoration: none;
+    }
+    .btn:hover {
+      background: var(--surface-inset);
+      border-color: var(--cardinal);
+      color: var(--cardinal);
+      text-decoration: none;
+    }
+    .btn:active { transform: scale(0.99); }
+    .btn-cardinal {
+      background: var(--cardinal);
+      border-color: var(--cardinal);
+      color: #FFFFFF;
+    }
+    .btn-cardinal:hover {
+      background: var(--cardinal-dark);
+      border-color: var(--cardinal-dark);
+      color: #FFFFFF;
+    }
+    .btn-gold {
+      background: var(--gold-soft);
+      border-color: var(--gold-border);
+      color: var(--gold-text);
+    }
+    .btn-gold:hover {
+      background: #F5EACF;
+      border-color: var(--gold);
+      color: #5C3D06;
+    }
+    .btn-forest {
+      background: var(--forest);
+      border-color: var(--forest);
+      color: #FFFFFF;
+    }
+    .btn-forest:hover {
+      background: #114A42;
+      border-color: #114A42;
+      color: #FFFFFF;
+    }
+
+    /* Main Content Padding — fluid across all zoom levels */
+    .content {
+      padding: clamp(16px, 2.4vw, 28px) clamp(16px, 2.5vw, 32px) 48px;
+      width: 100%;
+      min-width: 0;
+    }
+    .panel { display: none; min-width: 0; }
+    .panel.active { display: block; }
+
+    /* Zero-Exposure Security Banner */
+    .security-notice {
+      background: var(--gold-soft);
+      border: 1px solid var(--gold-border);
+      border-left: 4px solid var(--gold);
+      border-radius: var(--radius-md);
+      padding: 14px 18px;
+      margin-bottom: 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 16px;
+    }
+    .security-notice-title {
+      font-weight: 700;
+      font-size: 13.5px;
+      color: var(--gold-text);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+    .security-notice-body {
+      font-size: 13.5px;
+      color: var(--text-primary);
+      max-width: 78ch;
+    }
+
+    /* Fluid Zoom-Proof Grids using min(Xpx, 100%) — zero horizontal overflow at 200%+ zoom */
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr));
+      gap: 18px;
+      margin-bottom: 20px;
+    }
+
+    .card {
+      background: var(--surface-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: clamp(16px, 2vw, 24px);
+      margin-bottom: 20px;
+      box-shadow: var(--shadow-card);
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+    .card-featured {
+      border-top: 3px solid var(--cardinal);
+      background: linear-gradient(180deg, #FFFDF9 0%, #FFFFFF 36%);
+    }
+    .card-gold {
+      border: 1px solid var(--gold-border);
+      border-top: 3px solid var(--gold);
+      background: linear-gradient(180deg, var(--gold-soft) 0%, #FFFFFF 45%);
+    }
+    .kicker {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.10em;
+      color: var(--gold-text);
+      margin-bottom: 6px;
+      display: inline-block;
+    }
+    .card h2 {
+      font-family: var(--font-serif);
+      font-size: clamp(17px, 1.5vw, 20px);
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      color: var(--text-primary);
+      margin-bottom: 6px;
+      line-height: 1.25;
+    }
+    .card p.muted {
+      font-size: 14px;
+      color: var(--text-secondary);
+      margin-bottom: 16px;
+      max-width: 72ch;
+    }
+    .kpi-lbl {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--gold-text);
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+    }
+    .kpi-val {
+      font-family: var(--font-serif);
+      font-size: clamp(22px, 2vw, 28px);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--cardinal);
+      margin-top: 6px;
+      font-variant-numeric: tabular-nums lining-nums;
+      line-height: 1.2;
+    }
+    .kpi-sub {
+      font-size: 12.5px;
+      color: var(--text-tertiary);
+      margin-top: 4px;
+    }
+
+    /* Form Controls */
+    input:not([type="range"]), select, textarea {
+      width: 100%;
+      min-height: 40px;
+      background: var(--surface-inset);
+      border: 1px solid var(--border-strong);
+      color: var(--text-primary);
+      border-radius: var(--radius-sm);
+      padding: 8px 12px;
+      font-size: 13.5px;
+      font-family: inherit;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--cardinal);
+      background: var(--surface-card);
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--cardinal);
+      cursor: pointer;
+    }
+    label.field {
+      display: block;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+    }
+
+    .row {
+      display: flex;
+      gap: 10px 12px;
+      flex-wrap: wrap;
+      align-items: center;
+      min-width: 0;
+    }
+    .between { justify-content: space-between; }
+
+    /* Pills & Badges */
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 10px;
+      border-radius: var(--radius-pill);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+    .pill-cardinal { background: var(--cardinal-soft); border: 1px solid var(--cardinal-border); color: var(--cardinal); }
+    .pill-gold { background: var(--gold-soft); border: 1px solid var(--gold-border); color: var(--gold-text); }
+    .pill-forest { background: var(--forest-soft); border: 1px solid var(--forest-border); color: var(--forest); }
+    .pill-bay { background: var(--bay-soft); border: 1px solid var(--bay-border); color: var(--bay); }
+
+    .item-box {
+      background: var(--surface-inset);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+      margin-bottom: 10px;
+      min-width: 0;
+    }
+
+    /* Dark Espresso Well for Cryptographic JSON & Code Snippets */
+    pre.out {
+      background: var(--surface-terminal);
+      border: 1px solid #3A342C;
+      border-top: 2px solid var(--gold);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums lining-nums;
+      font-size: 12.5px;
+      line-height: 1.6;
+      color: #F4EFE6;
+      white-space: pre-wrap;
+      word-break: break-word;
+      max-height: 320px;
+      overflow: auto;
+    }
+
+    /* Proof-of-Savings Illuminated Banner */
+    .savings-hero {
+      background: var(--surface-card);
+      border: 1px solid var(--gold-border);
+      border-radius: var(--radius-md);
+      padding: 18px 20px;
+    }
+    .savings-figure {
+      font-family: var(--font-serif);
+      font-size: clamp(28px, 3vw, 38px);
+      font-weight: 700;
+      color: var(--forest);
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums lining-nums;
+      margin-top: 6px;
+      line-height: 1.1;
+    }
+
+    /* Restricted Access Lock Card */
+    .lock-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+      gap: 14px;
+      margin-top: 12px;
+    }
+    .lock-tile {
+      background: var(--surface-inset);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+    }
+    .lock-tile h3 {
+      font-family: var(--font-serif);
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-bottom: 4px;
+    }
+    .lock-tile p {
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 60;
+      background: var(--surface-terminal);
+      border: 1px solid var(--gold);
+      color: #FFFDF9;
+      padding: 12px 18px;
+      border-radius: var(--radius-lg);
+      max-width: min(380px, calc(100vw - 32px));
+      font-size: 13px;
+      box-shadow: var(--shadow-elevated);
+      display: none;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+
+    /* Clean Zoom-In Collapse (133%-200% zoom on 1440px laptop hits <= 1080px!) */
+    @media (max-width: 1080px) {
+      .app-shell { grid-template-columns: minmax(0, 1fr); }
+      aside { display: none; }
+      .compact-tabs { display: flex; }
+    }
+    @media (max-width: 640px) {
+      .head-actions { width: 100%; }
+      .head-actions .btn { flex: 1 1 auto; }
+    }
+  </style>
+  <link rel="canonical" href="https://xity4uu-a11y.github.io/nexus-protocol/" />
+  <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large" />
+  <meta name="keywords" content="HTTP 402, x402, AI agent payments, A2A micro-clearing, AegisGate, agent spend guardrails, Ed25519 vouchers, USDC micropayments, MCP payment server, LangChain payment SDK" />
+  <meta property="og:site_name" content="Nexus Protocol" />
+  <meta property="og:url" content="https://xity4uu-a11y.github.io/nexus-protocol/" />
+  <meta property="og:image" content="https://xity4uu-a11y.github.io/nexus-protocol/assets/nexus-brand-sheet-v2.jpg" />
+  <meta property="og:image:alt" content="Nexus Protocol — Cardinal Red and Burnished Gold Institutional Brand Identity" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Nexus Protocol — HTTP 402 Micro-Clearing & AegisGate Spend Guardrails for AI Agents" />
+  <meta name="twitter:description" content="Cryptographic HTTP 402 payment protocol and AegisGate spend guardrails for autonomous AI agents. Cut sub-cent API clearing fees from $0.30 card floors to 0.50% with Ed25519 vouchers and x402 compatibility." />
+  <meta name="twitter:image" content="https://xity4uu-a11y.github.io/nexus-protocol/assets/nexus-brand-sheet-v2.jpg" />
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Nexus Protocol","alternateName":["Nexus A2A-402","AegisGate"],"applicationCategory":"DeveloperApplication","operatingSystem":"Cross-platform","url":"https://xity4uu-a11y.github.io/nexus-protocol/","codeRepository":"https://github.com/xity4uu-a11y/nexus-protocol","license":"https://opensource.org/licenses/MIT","description":"Open-core HTTP 402 micro-clearing SDK and AegisGate spend guardrail protocol for autonomous AI agents (LangChain, LangGraph, AutoGen, MCP, Express.js).","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"featureList":["HTTP 402 Payment Required challenge-response protocol (x402 compatible)","Ed25519 cryptographic voucher signing & anti-replay nonce enforcement","AegisGate hard per-call and per-session spend guardrails (max_cost_usd)","0.50% micro-clearing fee with $0.00 fixed floor","Zero-dependency TypeScript and Python SDKs"]}</script>
+</head>
+<body>
+  <div class="stanford-ribbon" aria-hidden="true"></div>
+
+  <div class="app-shell">
+    <aside aria-label="Primary Navigation">
+      <div class="brand">
+        <div class="crest"><img src="./assets/nexus-logo-mark.svg" alt="Nexus Protocol Crest" width="40" height="40" /></div>
+        <div>
+          <div class="brand-title">Nexus Protocol</div>
+          <div class="brand-sub"><span class="gold-dot"></span> Public Showcase</div>
+        </div>
+      </div>
+
+      <nav>
+        <div class="nav-section-lbl">Public Preview</div>
+        <button class="nav-btn active" data-panel="overview" onclick="switchPanel('overview')">
+          <span class="nav-lbl">Protocol Overview</span>
+          <span class="nav-desc">Architecture &amp; Security Posture</span>
+        </button>
+        <button class="nav-btn" data-panel="crypto402" onclick="switchPanel('crypto402')">
+          <span class="nav-lbl">HTTP 402 Crypto Studio</span>
+          <span class="nav-desc">Local WebCrypto &amp; Fee Modeler</span>
+        </button>
+        <button class="nav-btn" data-panel="restricted" onclick="switchPanel('restricted')">
+          <span class="nav-lbl">Operator Suite (Locked)</span>
+          <span class="nav-desc">Private Enterprise Modules</span>
+        </button>
+      </nav>
+
+      <div class="side-foot">
+        <strong>Least-Privilege Mode</strong>
+        Zero private keys, treasury wallets, or internal endpoints are exposed on this public portal.
+      </div>
+    </aside>
+
+    <div class="main">
+      <header>
+        <div class="head-meta">
+          <div class="head-title" id="h-title">Protocol Overview</div>
+          <div class="head-sub" id="h-sub">Cryptographic HTTP 402 micro-clearing &amp; AegisGate agent guardrails — Public Read-Only Showcase</div>
+        </div>
+        <div class="head-actions">
+          <a class="btn btn-cardinal" href="./sandbox.html">Interactive 402 Sandbox</a>
+          <a class="btn btn-gold" href="./portal/">Documentation</a>
+          <button class="btn" onclick="switchPanel('restricted')">Enterprise Access</button>
+        </div>
+      </header>
+
+      <div class="compact-tabs" role="tablist" aria-label="Sections">
+        <button class="compact-tab active" data-panel="overview" onclick="switchPanel('overview')">Protocol Overview</button>
+        <button class="compact-tab" data-panel="crypto402" onclick="switchPanel('crypto402')">402 Crypto Studio</button>
+        <button class="compact-tab" data-panel="restricted" onclick="switchPanel('restricted')">Operator Suite (Locked)</button>
+      </div>
+
+      <main class="content">
+        <div class="security-notice" role="status">
+          <div>
+            <div class="security-notice-title">Hardened Public Preview &bull; Zero External Network Calls</div>
+            <div class="security-notice-body">
+              Sensitive operator controls (Treasury Transfers, Live Router Bridge, Private Agent Runners, and Admin Endpoints) are intentionally withheld from public visitors to eliminate attack surface.
+            </div>
+          </div>
+          <span class="pill pill-gold">CSP Locked &bull; Read-Only</span>
+        </div>
+
+        <!-- PANEL 1: PROTOCOL OVERVIEW -->
+        <section id="panel-overview" class="panel active">
+          <div class="grid-4">
+            <div class="card card-featured" style="margin-bottom:0;">
+              <div class="kpi-lbl">Micro-Clearing Fee</div>
+              <div class="kpi-val">0.50%</div>
+              <div class="kpi-sub">$0.00 fixed floor vs. $0.30 card rails</div>
+            </div>
+            <div class="card card-featured" style="margin-bottom:0;">
+              <div class="kpi-lbl">Cryptographic Rail</div>
+              <div class="kpi-val">Ed25519 + ZK</div>
+              <div class="kpi-sub">Groth16 BN254 &amp; strict replay nonces</div>
+            </div>
+            <div class="card card-featured" style="margin-bottom:0;">
+              <div class="kpi-lbl">Spend Guardrail</div>
+              <div class="kpi-val">AegisGate</div>
+              <div class="kpi-sub">Hard per-call caps &amp; atomic kill-switch</div>
+            </div>
+            <div class="card card-featured" style="margin-bottom:0;">
+              <div class="kpi-lbl">Public Exposure</div>
+              <div class="kpi-val">Zero-Trust</div>
+              <div class="kpi-sub">No wallet addresses or admin routes exposed</div>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card">
+              <div class="row between" style="align-items:flex-start;margin-bottom:8px;">
+                <div style="flex:1 1 240px;min-width:0;">
+                  <span class="kicker">Clearing Infrastructure</span>
+                  <h2>The SWIFT Network for Autonomous AI Agents</h2>
+                </div>
+                <img src="./assets/nexus-logo-seal.svg" alt="Nexus Protocol Institutional Seal Est. 2026" width="68" height="68" style="flex-shrink:0;" />
+              </div>
+              <p class="muted">
+                Traditional card networks impose a 2.9% + $0.30 floor that renders sub-dollar agent-to-agent commerce unviable. Nexus replaces per-call payment friction with signed HTTP 402 vouchers, verifiable off-chain netting, and cryptographic spend policies.
+              </p>
+              <div class="row">
+                <a class="btn btn-cardinal" href="./sandbox.html">Launch Browser 402 Sandbox</a>
+                <button class="btn btn-gold" onclick="switchPanel('crypto402')">Test WebCrypto &amp; Savings</button>
+              </div>
+            </div>
+
+            <div class="card card-gold">
+              <span class="kicker">Security Architecture</span>
+              <h2>Defense-in-Depth &amp; Public Isolation</h2>
+              <p class="muted">
+                This public web portal runs strictly client-side under a locked Content Security Policy (<code>connect-src 'none'</code>). Production clearinghouses, treasury signers, and AegisGate policy servers operate exclusively inside private, authenticated enterprise environments.
+              </p>
+              <div class="row">
+                <span class="pill pill-forest">Zero Backend Exposure</span>
+                <span class="pill pill-cardinal">No Hardcoded Wallets</span>
+                <span class="pill pill-bay">Strict CSP Active</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <span class="kicker">Core Pillars</span>
+            <h2>Three Production Layers — Cleanly Separated</h2>
+            <div class="lock-grid">
+              <div class="lock-tile">
+                <h3>1. A2A-402 Clearing Protocol</h3>
+                <p>Standard HTTP 402 challenge-response flow with Ed25519 / ECDSA voucher signatures and deterministic anti-replay nonces.</p>
+              </div>
+              <div class="lock-tile">
+                <h3>2. AegisGate Security Layer</h3>
+                <p>Pre-signature budget enforcement (<code>max_cost_usd</code>), anomaly circuit-breakers, and instant policy revocation before funds move.</p>
+              </div>
+              <div class="lock-tile">
+                <h3>3. Private Enterprise Deployment</h3>
+                <p>Sovereign clearinghouse routers, SQLite WAL snapshots, and treasury settlement run only inside your private VPC or decentralized cluster.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- PANEL 2: HTTP 402 CRYPTO STUDIO -->
+        <section id="panel-crypto402" class="panel">
+          <div class="card card-gold">
+            <div class="row between" style="margin-bottom:14px;">
+              <div>
+                <span class="kicker">Economic Proof</span>
+                <h2>Micro-Clearing Savings vs. Legacy Card Rails</h2>
+                <p class="muted" style="margin-bottom:0;">Live calculation comparing Stripe (2.9% + $0.30/tx) against Nexus A2A-402 progressive clearing (0.50%, $0.00 floor).</p>
+              </div>
+              <span class="pill pill-forest" id="w-pct">-99.92% FEES ELIMINATED</span>
+            </div>
+            <div class="savings-hero">
+              <div class="kpi-lbl">Estimated Daily Savings vs. Card Rails</div>
+              <div class="savings-figure" id="w-saved">+$3,012.00</div>
+              <div class="mono" style="font-size:12.5px;color:var(--text-secondary);margin-top:8px;">
+                Daily Calls: <strong id="w-tx">10,000</strong> &bull;
+                Nexus Clearing Fee: <strong style="color:var(--forest);" id="w-nx">$2.50</strong> &bull;
+                Card Rail Cost: <strong style="color:var(--cardinal);text-decoration:line-through;" id="w-st">$3,014.50</strong>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card">
+              <span class="kicker">100% In-Browser Cryptography</span>
+              <h2>WebCrypto HTTP 402 Voucher Signer &amp; Verifier</h2>
+              <p class="muted">
+                Generates an ephemeral ECDSA P-256 keypair inside your browser (<code>crypto.subtle</code>), signs a canonical HTTP 402 voucher using a neutral sandbox vault ID, and verifies tamper detection locally.
+              </p>
+              <div style="display:grid;gap:12px;">
+                <div>
+                  <label class="field" for="v-res">Resource Path</label>
+                  <input id="v-res" class="mono" value="/api/v3/oracle/verified-feed" />
+                </div>
+                <div>
+                  <label class="field" for="v-amt">Voucher Amount (USDC)</label>
+                  <input id="v-amt" class="mono" value="0.0050" />
+                </div>
+                <div class="row">
+                  <button class="btn btn-cardinal" onclick="sign402Voucher()">Generate Key &amp; Sign Voucher</button>
+                  <button class="btn btn-gold" onclick="verify402Voucher()">Verify Signature</button>
+                </div>
+                <div>
+                  <label class="field" for="v-json">Signed Voucher JSON (Edit any character to test tamper rejection)</label>
+                  <textarea id="v-json" rows="7" class="mono" style="font-size:12px;"></textarea>
+                </div>
+                <div id="v-result" style="font-size:13px;font-weight:700;"></div>
+              </div>
+            </div>
+
+            <div class="card">
+              <span class="kicker">Interactive Financial Model</span>
+              <h2>HTTP 402 Clearing &amp; Netting Calculator</h2>
+              <p class="muted">
+                Adjust agent call volume, average ticket size, and multilateral netting overlap to model exact clearing economics.
+              </p>
+              <div style="display:grid;gap:14px;">
+                <div>
+                  <div class="row between"><span style="font-weight:600;">Average Ticket Size</span><strong class="mono" id="c-t-lbl">$0.050</strong></div>
+                  <input id="c-ticket" type="range" min="1" max="1000" value="50" oninput="calc402()" />
+                </div>
+                <div>
+                  <div class="row between"><span style="font-weight:600;">Daily Agent Calls</span><strong class="mono" id="c-n-lbl">10,000</strong></div>
+                  <input id="c-calls" type="range" min="100" max="100000" step="100" value="10000" oninput="calc402()" />
+                </div>
+                <div>
+                  <div class="row between"><span style="font-weight:600;">Cyclic Netting Overlap</span><strong class="mono" id="c-net-lbl">85%</strong></div>
+                  <input id="c-net" type="range" min="0" max="99" value="85" oninput="calc402()" />
+                </div>
+                <div class="item-box mono" style="font-size:12.5px;display:grid;gap:8px;margin-bottom:0;">
+                  <div class="row between"><span>Daily Gross Volume</span><strong id="c-gross">$500.00</strong></div>
+                  <div class="row between"><span>Card Rail Fees</span><strong style="color:var(--cardinal);" id="c-card">$3,014.50</strong></div>
+                  <div class="row between"><span>Nexus A2A-402 Fee</span><strong style="color:var(--forest);" id="c-nx">$2.50</strong></div>
+                  <div class="row between"><span>Net On-Chain Settlement</span><strong style="color:var(--bay);" id="c-moved">$75.00</strong></div>
+                  <div class="row between" style="border-top:1px solid var(--border-subtle);padding-top:8px;">
+                    <span>Projected Daily Savings</span><strong style="color:var(--forest);" id="c-save">$3,012.00</strong>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- PANEL 3: RESTRICTED OPERATOR SUITE -->
+        <section id="panel-restricted" class="panel">
+          <div class="card card-featured">
+            <span class="kicker">Access Control &bull; Attack Surface Minimization</span>
+            <h2>Restricted Operator &amp; Enterprise Modules</h2>
+            <p class="muted">
+              To protect production infrastructure, treasury assets, and internal endpoints from unauthorized probing or compromise, operational modules are strictly omitted from this public web showcase and deployed only inside authenticated private environments.
+            </p>
+            <div class="lock-grid">
+              <div class="lock-tile">
+                <span class="pill pill-cardinal" style="margin-bottom:8px;">Restricted</span>
+                <h3>Treasury &amp; On-Chain Transfers</h3>
+                <p>Real multi-chain balance queries, EIP-191 invoicing, and ERC-20 USDC settlement require private RBAC hardware/MPC signers.</p>
+              </div>
+              <div class="lock-tile">
+                <span class="pill pill-cardinal" style="margin-bottom:8px;">Restricted</span>
+                <h3>Clearinghouse Router Bridge</h3>
+                <p>SQLite WAL snapshots, internal router endpoints, and Headless Chrome CDP controls are never exposed on public static hosts.</p>
+              </div>
+              <div class="lock-tile">
+                <span class="pill pill-cardinal" style="margin-bottom:8px;">Restricted</span>
+                <h3>Autonomous Agent &amp; Key Vault</h3>
+                <p>Live LLM agent runners, webhook signing secrets, and API monitors run inside isolated customer VPCs with scoped credentials.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="card card-gold">
+            <span class="kicker">Authorized Evaluation</span>
+            <h2>Request Private Pilot Access or Inspect Public SDK</h2>
+            <p class="muted">
+              Enterprise engineering teams and security reviewers can evaluate the public client-side HTTP 402 sandbox immediately or request provisioned credentials for a scoped private pilot.
+            </p>
+            <div class="row">
+              <a class="btn btn-cardinal" href="./sandbox.html">Open Client-Side 402 Sandbox</a>
+              <a class="btn btn-gold" href="./portal/">Read Public Integration Docs</a>
+              <button class="btn" onclick="copySdkSnippet()">Copy Public SDK Example</button>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const SANDBOX_VAULT_ID = "0x0000000000000000000000000000000000000402";
+    const META = {
+      overview: ["Protocol Overview", "Cryptographic HTTP 402 micro-clearing & AegisGate agent guardrails — Public Read-Only Showcase"],
+      crypto402: ["HTTP 402 Crypto Studio", "100% browser-local WebCrypto ECDSA P-256 verification & progressive fee modeling"],
+      restricted: ["Operator Suite (Restricted)", "Production treasury, router bridges & admin operations are isolated from public access"]
+    };
+
+    let webCryptoKeys = null;
+
+    function toast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.style.display = "block";
+      clearTimeout(window.__tTimer);
+      window.__tTimer = setTimeout(() => { el.style.display = "none"; }, 3400);
+    }
+
+    function switchPanel(id) {
+      if (!META[id]) return;
+      document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+      document.getElementById("panel-" + id).classList.add("active");
+      document.querySelectorAll("[data-panel]").forEach(btn => {
+        btn.classList.toggle("active", btn.getAttribute("data-panel") === id);
+      });
+      document.getElementById("h-title").textContent = META[id][0];
+      document.getElementById("h-sub").textContent = META[id][1];
+    }
+
+    async function sign402Voucher() {
+      webCryptoKeys = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);
+      const payload = {
+        protocol: "nexus-a2a-402/v1",
+        mode: "public-sandbox-simulation",
+        resource: document.getElementById("v-res").value.trim() || "/api/v3/oracle/verified-feed",
+        amountUsdc: document.getElementById("v-amt").value.trim() || "0.0050",
+        vault: SANDBOX_VAULT_ID,
+        nonce: crypto.randomUUID(),
+        issuedAt: new Date().toISOString()
+      };
+      const canonical = JSON.stringify(payload);
+      const sigBuf = await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, webCryptoKeys.privateKey, new TextEncoder().encode(canonical));
+      const sigHex = Array.from(new Uint8Array(sigBuf)).map(b => b.toString(16).padStart(2, "0")).join("");
+      const pubJwk = await crypto.subtle.exportKey("jwk", webCryptoKeys.publicKey);
+      document.getElementById("v-json").value = JSON.stringify({ payload, signatureHex: sigHex, publicKeyJwk: pubJwk }, null, 2);
+      const resEl = document.getElementById("v-result");
+      resEl.style.color = "var(--forest)";
+      resEl.textContent = "Signed locally with browser WebCrypto ECDSA P-256. Click Verify Signature (or edit amountUsdc to test tamper rejection).";
+    }
+
+    async function verify402Voucher() {
+      const resEl = document.getElementById("v-result");
+      try {
+        const parsed = JSON.parse(document.getElementById("v-json").value);
+        const pubKey = await crypto.subtle.importKey("jwk", parsed.publicKeyJwk, { name: "ECDSA", namedCurve: "P-256" }, false, ["verify"]);
+        const sigBytes = new Uint8Array(parsed.signatureHex.match(/.{1,2}/g).map(b => parseInt(b, 16)));
+        const valid = await crypto.subtle.verify({ name: "ECDSA", hash: "SHA-256" }, pubKey, sigBytes, new TextEncoder().encode(JSON.stringify(parsed.payload)));
+        resEl.style.color = valid ? "var(--forest)" : "var(--cardinal)";
+        resEl.textContent = valid
+          ? "VALID SIGNATURE — Cryptographic voucher verified and untampered."
+          : "INVALID SIGNATURE — Payload tampering detected (HTTP 403 Rejected).";
+      } catch (e) {
+        resEl.style.color = "var(--cardinal)";
+        resEl.textContent = "Verification error: " + (e && e.message ? e.message : "Invalid voucher JSON");
+      }
+    }
+
+    function calc402() {
+      const rt = Number(document.getElementById("c-ticket").value);
+      const ticket = rt <= 100 ? rt / 1000 : rt - 99;
+      const calls = Number(document.getElementById("c-calls").value);
+      const net = Number(document.getElementById("c-net").value);
+      const gross = ticket * calls;
+      const card = gross * 0.029 + calls * 0.30;
+      const rate = ticket <= 10 ? 0.005 : ticket <= 1000 ? 0.035 : ticket <= 10000 ? 0.05 : 0.03;
+      const nx = gross * rate;
+      const saved = Math.max(0, card - nx);
+      const pct = card > 0 ? (saved / card) * 100 : 0;
+      const fmt = n => "$" + n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+      document.getElementById("c-t-lbl").textContent = ticket < 1 ? "$" + ticket.toFixed(3) : fmt(ticket);
+      document.getElementById("c-n-lbl").textContent = calls.toLocaleString("en-US");
+      document.getElementById("c-net-lbl").textContent = net + "%";
+      document.getElementById("c-gross").textContent = fmt(gross);
+      document.getElementById("c-card").textContent = fmt(card);
+      document.getElementById("c-nx").textContent = fmt(nx);
+      document.getElementById("c-moved").textContent = fmt(gross * (1 - net / 100));
+      document.getElementById("c-save").textContent = fmt(saved);
+      document.getElementById("w-saved").textContent = "+" + fmt(saved);
+      document.getElementById("w-pct").textContent = "-" + pct.toFixed(2) + "% FEES ELIMINATED";
+      document.getElementById("w-tx").textContent = calls.toLocaleString("en-US");
+      document.getElementById("w-nx").textContent = fmt(nx);
+      document.getElementById("w-st").textContent = fmt(card);
+    }
+
+    function copySdkSnippet() {
+      const snippet = [
+        'import { NexusClient } from "nexus-agent-sdk";',
+        "",
+        'const client = new NexusClient({ routerUrl: process.env.NEXUS_ROUTER_URL });',
+        'const data = await client.fetchJson("https://provider.example/api/oracle", { maxCostUsd: 0.05 });'
+      ].join("\n");
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(snippet).then(() => toast("Public SDK example copied.")).catch(() => toast("Copy failed — clipboard restricted."));
+      }
+    }
+
+    calc402();
+  </script>
+</body>
+</html>

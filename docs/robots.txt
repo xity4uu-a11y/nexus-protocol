@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://xity4uu-a11y.github.io/nexus-protocol/sitemap.xml

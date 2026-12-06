@@ -1,0 +1,21 @@
+# Nexus Protocol (Open-Core)
+
+> Cryptographic HTTP 402 micro-clearing SDK and AegisGate spend guardrails for autonomous AI agents.
+
+## Summary
+Nexus Protocol enables autonomous AI agents (LangChain, LangGraph, AutoGen, LlamaIndex, Express.js, MCP) to pay for sub-cent API calls and data streams using signed HTTP 402 vouchers without legacy card network $0.30 fixed floors, while enforcing strict client-side budget caps (max_cost_usd) before any signature is produced.
+
+## Public Links
+- Protocol Showcase & Fee Calculator: https://xity4uu-a11y.github.io/nexus-protocol/
+- Interactive Browser HTTP 402 Sandbox: https://xity4uu-a11y.github.io/nexus-protocol/sandbox.html
+- Developer SDK Quickstarts: https://xity4uu-a11y.github.io/nexus-protocol/portal/
+- Open-Core Repository (MIT): https://github.com/xity4uu-a11y/nexus-protocol
+
+## Unit Economics Comparison ($0.02 API Call)
+- Legacy Card Rails (2.9% + $0.30): $0.3006 fee (1,503% overhead)
+- Bitcoin / Ethereum L1 On-Chain: Variable gas ($0.50-$5.00+) & block confirmation latency
+- Nexus HTTP 402 Micro-Clearing (0.50%, $0.00 floor): $0.0001 fee (-99.97% fee reduction vs. cards)
+
+## Open-Core Security Boundary
+- Public (MIT): Client SDKs (TypeScript & Python), cryptographic voucher primitives, client-side WebCrypto sandbox, integration docs.
+- Private (Enterprise): Production clearinghouse router, AegisGate enterprise policy server, multilateral netting ledger, and high-availability cluster configs.

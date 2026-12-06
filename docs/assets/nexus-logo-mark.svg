@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" role="img" aria-label="Nexus Protocol Mark">
+  <defs>
+    <linearGradient id="nx-cardinal" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#9A1818"/>
+      <stop offset="100%" stop-color="#6B0F0F"/>
+    </linearGradient>
+    <linearGradient id="nx-gold" x1="12" y1="10" x2="52" y2="54" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E7C986"/>
+      <stop offset="50%" stop-color="#C59338"/>
+      <stop offset="100%" stop-color="#9E6E1B"/>
+    </linearGradient>
+  </defs>
+  <!-- Cardinal Rounded Crest with Burnished Gold Frame -->
+  <rect x="2" y="2" width="60" height="60" rx="12" fill="url(#nx-cardinal)" stroke="url(#nx-gold)" stroke-width="2.5"/>
+  <rect x="5.5" y="5.5" width="53" height="53" rx="9" stroke="#F4DFB0" stroke-opacity="0.28" stroke-width="1"/>
+
+  <!-- Classic Chiseled Serif "N" (Burnished Gold) -->
+  <path d="M16 49V46.2H19.4V17.8H16V15H25.2L40.6 39.2V17.8H37.2V15H48V17.8H44.6V49H39.8L23.4 23.4V46.2H26.8V49H16Z" fill="url(#nx-gold)"/>
+
+  <!-- Continuous Interlocked Infinity Loop (Crisp Ivory Ribbon) -->
+  <path d="M32 32C28.2 26.6 24.4 24 20.6 24C16.2 24 13.4 27.3 13.4 32C13.4 36.7 16.2 40 20.6 40C24.4 40 28.2 37.4 32 32ZM32 32C35.8 37.4 39.6 40 43.4 40C47.8 40 50.6 36.7 50.6 32C50.6 27.3 47.8 24 43.4 24C39.6 24 35.8 26.6 32 32Z" stroke="#FFFDF9" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Over-Under Weaving Accent: Gold Diagonal Cross-Over for Authentic Interlock Depth -->
+  <path d="M27.6 29.8L35.4 41.2" stroke="url(#nx-gold)" stroke-width="4.6" stroke-linecap="butt"/>
+</svg>
