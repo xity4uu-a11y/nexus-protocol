@@ -1,0 +1,38 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-10-17/server.schema.json",
+  "name": "io.github.xity4uu-a11y/nexus-protocol",
+  "title": "Nexus Protocol — A2A Micro-Clearing & AegisGate Spend Guardrails",
+  "description": "Zero-dependency HTTP 402 / x402 micro-clearing SDK, Ed25519 agent identities (DID), and AegisGate per-call spend guardrails (max_cost_usd) for autonomous AI agents.",
+  "version": "1.0.0",
+  "websiteUrl": "https://xity4uu-a11y.github.io/nexus-protocol/",
+  "repository": {
+    "url": "https://github.com/xity4uu-a11y/nexus-protocol",
+    "source": "github"
+  },
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "nexus-agent-sdk",
+      "version": "1.0.0",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "NEXUS_ROUTER_URL",
+          "description": "Private or self-hosted Nexus clearinghouse router endpoint URL",
+          "isRequired": true,
+          "isSecret": false
+        }
+      ]
+    },
+    {
+      "registryType": "pypi",
+      "identifier": "nexus-agent-sdk",
+      "version": "1.0.0",
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ]
+}
