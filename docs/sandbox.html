@@ -740,7 +740,7 @@
         <div class="stage" id="st-4">
           <div class="stage-num">Stage 04 &middot; Clearinghouse</div>
           <div class="stage-title">Atomic USDC Settlement</div>
-          <div class="stage-meta" id="st-4-meta">0.50% Fee &middot; Multilateral Net</div>
+          <div class="stage-meta" id="st-4-meta">2.0% Fee &middot; Multilateral Net</div>
         </div>
       </div>
     </section>
@@ -886,7 +886,7 @@
       document.getElementById("st-1-meta").textContent = "WWW-Authenticate: Nexus402";
       document.getElementById("st-2-meta").textContent = "Budget Cap + DID Binding";
       document.getElementById("st-3-meta").textContent = "Groth16 BN254 + 409 Nonce";
-      document.getElementById("st-4-meta").textContent = "0.50% Fee · Multilateral Net";
+      document.getElementById("st-4-meta").textContent = "2.0% Fee · Multilateral Net";
     }
 
     function setStage(idx, state, metaText) {
@@ -1118,13 +1118,13 @@ const gate = seller.gate402({
       document.getElementById("pipe-status").textContent = "Stage 4/4: Clearing micro-USDC split & delivering payload...";
       document.getElementById("exec-banner").textContent = "Executing: HTTP 200 OK -> Verified Payload Returned";
 
-      const nexusFeeUsd = priceUsd * 0.005;
+      const nexusFeeUsd = priceUsd < 1 ? priceUsd * 0.02 : priceUsd * 0.05;
       const stripeFeeUsd = priceUsd * 0.029 + 0.30;
       const savedUsd = Math.max(0, stripeFeeUsd - nexusFeeUsd);
       const voucherId = "vch_" + randomHex(5);
       const totalMs = Math.round(performance.now() - tStart);
 
-      logSeller("c-green", `OK Cleared ${voucherId}: Seller +$${(priceUsd - nexusFeeUsd).toFixed(6)} | Fee $${nexusFeeUsd.toFixed(6)} (0.50%)`);
+      logSeller("c-green", `OK Cleared ${voucherId}: Seller +$${(priceUsd - nexusFeeUsd).toFixed(6)} | Fee $${nexusFeeUsd.toFixed(6)} (2.0%)`);
       logSeller("c-cyan", `> HTTP 200 OK -> Returning verified payload for "${query}"`);
       await sleep(240);
 

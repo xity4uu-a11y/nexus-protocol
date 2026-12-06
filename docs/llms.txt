@@ -15,7 +15,12 @@ Nexus Protocol enables autonomous AI agents (LangChain, LangGraph, AutoGen, Llam
 ## Unit Economics Comparison ($0.02 API Call)
 - Legacy Card Rails (2.9% + $0.30): $0.3006 fee (1,503% overhead)
 - Bitcoin / Ethereum L1 On-Chain: Variable gas ($0.50-$5.00+) & block confirmation latency
-- Nexus HTTP 402 Micro-Clearing (0.50%, $0.00 floor): $0.0001 fee (-99.97% fee reduction vs. cards)
+- Nexus Clearing (2.0% micro-calls <$1, 5.0% agent bounties, $0.00 floor): $0.0004 fee on a $0.02 call (-99.87% fee reduction vs. cards)
+
+## Plans & Pricing
+- Community (MIT Open-Core): $0/mo (2.0% micro-clearing, 5.0% agent bounties)
+- AegisGate Pro: $49/mo (hosted spend caps, alerts, up to 50 agents)
+- AegisGate Team: $199/mo (private clearinghouse router, instant kill-switch, unlimited agents)
 
 ## Open-Core Security Boundary
 - Public (MIT): Client SDKs (TypeScript & Python), cryptographic voucher primitives, client-side WebCrypto sandbox, integration docs.

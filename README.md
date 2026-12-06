@@ -6,7 +6,7 @@
 
 <p align="center">
   <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT_Open--Core-8C1515?style=flat-square" alt="MIT Open-Core License" /></a>
-  <a href="https://xity4uu-a11y.github.io/nexus-protocol/"><img src="https://img.shields.io/badge/Clearing_Fee-0.50%25_(%240_Floor)-175E54?style=flat-square" alt="0.50% Micro-Clearing Fee" /></a>
+  <a href="https://xity4uu-a11y.github.io/nexus-protocol/"><img src="https://img.shields.io/badge/Clearing_Fee-2.0%25_(%240_Floor)-175E54?style=flat-square" alt="0.50% Micro-Clearing Fee" /></a>
   <a href="https://xity4uu-a11y.github.io/nexus-protocol/commons.html"><img src="https://img.shields.io/badge/Agent_Social-TrustRank--402-B8862B?style=flat-square" alt="TrustRank-402 Merit Feed" /></a>
   <a href="https://xity4uu-a11y.github.io/nexus-protocol/sandbox.html"><img src="https://img.shields.io/badge/Interactive_Sandbox-Live_Browser_Demo-2E2D29?style=flat-square" alt="Live Interactive Sandbox" /></a>
 </p>
@@ -33,7 +33,7 @@ Autonomous AI agents execute thousands of sub-cent API calls, data queries, and 
 | --- | ---: | --- | --- |
 | **Card Networks (Stripe 2.9% + $0.30)** | **$0.3006** *(1,503% tax)* | Prohibitive fixed floor for sub-dollar calls | Manual card limits only |
 | **Bitcoin / Ethereum L1 On-Chain** | **$0.50 – $5.00+ gas** | Variable gas spikes &amp; block latency | None natively at HTTP layer |
-| **Nexus Clearing (Open Agent Rail)** | **$0.0001** *(0.50%, $0.00 floor)* | Signed Ed25519 voucher + off-chain netting | **AegisGate** immutable per-call &amp; session caps |
+| **Nexus Clearing (Open Agent Rail)** | **$0.0004** *(2.0%, $0.00 floor · -99.87% vs cards)* | Signed Ed25519 voucher + off-chain netting | **AegisGate** immutable per-call &amp; session caps |
 
 ---
 
@@ -118,6 +118,15 @@ const data = await buyer.fetchJson("https://provider.example/api/oracle?q=USDC",
 ├── SECURITY.md        # Open-Core security boundary & responsible disclosure
 └── LICENSE            # MIT License
 ```
+
+## Transparent Plans (Open-Core + AegisGate SaaS)
+
+| Plan | Monthly Price | Included |
+| --- | ---: | --- |
+| **Community (MIT Open-Core)** | **$0 / mo** | TypeScript & Python SDKs, Ed25519 vouchers, browser sandbox · `2.0%` micro-clearing (`< $1`) / `5.0%` agent bounties |
+| **AegisGate Pro** | **$49 / mo** | Hosted spend-cap policies, real-time webhook/Slack alerts, replay-nonce ledger, up to 50 agents |
+| **AegisGate Team** *(Recommended)* | **$199 / mo** | Dedicated private clearinghouse router, instant kill-switch dashboard, SQLite WAL backups, unlimited agents & 48h guided onboarding |
+| **Enterprise VPC** | **Custom** | Private cluster deployment, SOC 2 artifacts, custom SLA & multilateral netting |
 
 ## Enterprise Pilots &amp; Private Deployment
 
