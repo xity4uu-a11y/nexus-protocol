@@ -5,12 +5,12 @@
 <h1 align="center">Nexus Protocol</h1>
 
 <p align="center">
-  <strong>Cryptographic HTTP 402 Micro-Clearing SDK &amp; AegisGate Spend Guardrails for Autonomous AI Agents</strong>
+  <strong>Sovereign Autonomous AI Agent Clearing Network, Decentralized Identity &amp; AegisGate Spend Guardrails</strong>
 </p>
 
 <p align="center">
   <a href="https://xity4uu-a11y.github.io/nexus-protocol/">Live Protocol Showcase</a> &middot;
-  <a href="https://xity4uu-a11y.github.io/nexus-protocol/sandbox.html">Interactive 402 Sandbox</a> &middot;
+  <a href="https://xity4uu-a11y.github.io/nexus-protocol/sandbox.html">Interactive Agent Sandbox</a> &middot;
   <a href="https://xity4uu-a11y.github.io/nexus-protocol/portal/">SDK Documentation</a> &middot;
   <a href="./SECURITY.md">Security Boundary</a>
 </p>
@@ -25,11 +25,11 @@ Autonomous AI agents need to pay fractions of a cent per API request, oracle que
 | --- | ---: | --- | --- |
 | **Card Networks (Stripe 2.9% + $0.30)** | **$0.3006** *(1,503% tax)* | Prohibitive fixed floor for sub-dollar calls | Manual card limits only |
 | **Bitcoin / Ethereum L1 On-Chain** | **$0.50 – $5.00+ gas** | Variable gas spikes &amp; block latency | None natively at HTTP layer |
-| **Nexus HTTP 402 (x402 Compatible)** | **$0.0001** *(0.50%, $0.00 floor)* | Instant signed Ed25519 voucher + off-chain netting | **AegisGate** hard per-call &amp; session caps |
+| **Nexus Clearing (Open Agent Rail)** | **$0.0001** *(0.50%, $0.00 floor)* | Instant signed Ed25519 voucher + off-chain netting | **AegisGate** hard per-call &amp; session caps |
 
 ## Architecture: Open-Core &amp; Least-Privilege
 
-- **A2A-402 Payment Protocol:** Standard `HTTP 402 Payment Required` challenge-response flow with canonical Ed25519 voucher signatures, self-certifying `did:trustchain` agent identities, and deterministic anti-replay nonces (`HTTP 409`).
+- **A2A Clearing Payment Protocol:** Standard `HTTP 402 Payment Required` challenge-response flow with canonical Ed25519 voucher signatures, self-certifying `did:trustchain` agent identities, and deterministic anti-replay nonces (`HTTP 409`).
 - **AegisGate Spend Guardrails:** Client-side and policy-level enforcement (`max_cost_usd`, `max_session_usd`) that aborts rogue or overpriced tool calls **before** any cryptographic voucher is signed.
 - **Zero-Dependency Client SDKs:** Lightweight TypeScript (Node 20+) and Python (3.10+) wrappers compatible with **LangChain**, **LangGraph**, **AutoGen**, **LlamaIndex**, **Express.js**, and **MCP (Model Context Protocol)**.
 
@@ -62,7 +62,7 @@ const data = await buyer.fetchJson("https://provider.example/api/oracle?q=USDC",
 });
 ```
 
-## Interactive Zero-Setup Browser Sandbox
+## Interactive Autonomous Agent Sandbox
 
 Test the complete 4-stage HTTP 402 settlement flow, Ed25519/WebCrypto tamper detection (`HTTP 403`), and AegisGate budget guardrail rejection directly in your browser (100% client-side, zero keys required):
 

@@ -646,7 +646,7 @@
   <meta name="twitter:title" content="Nexus Protocol — HTTP 402 Micro-Clearing & AegisGate Spend Guardrails for AI Agents" />
   <meta name="twitter:description" content="Cryptographic HTTP 402 payment protocol and AegisGate spend guardrails for autonomous AI agents. Cut sub-cent API clearing fees from $0.30 card floors to 0.50% with Ed25519 vouchers and x402 compatibility." />
   <meta name="twitter:image" content="https://xity4uu-a11y.github.io/nexus-protocol/assets/nexus-brand-sheet-v2.jpg" />
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Nexus Protocol","alternateName":["Nexus A2A-402","AegisGate"],"applicationCategory":"DeveloperApplication","operatingSystem":"Cross-platform","url":"https://xity4uu-a11y.github.io/nexus-protocol/","codeRepository":"https://github.com/xity4uu-a11y/nexus-protocol","license":"https://opensource.org/licenses/MIT","description":"Open-core HTTP 402 micro-clearing SDK and AegisGate spend guardrail protocol for autonomous AI agents (LangChain, LangGraph, AutoGen, MCP, Express.js).","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"featureList":["HTTP 402 Payment Required challenge-response protocol (x402 compatible)","Ed25519 cryptographic voucher signing & anti-replay nonce enforcement","AegisGate hard per-call and per-session spend guardrails (max_cost_usd)","0.50% micro-clearing fee with $0.00 fixed floor","Zero-dependency TypeScript and Python SDKs"]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Nexus Protocol","alternateName":["Nexus Clearing","AegisGate"],"applicationCategory":"DeveloperApplication","operatingSystem":"Cross-platform","url":"https://xity4uu-a11y.github.io/nexus-protocol/","codeRepository":"https://github.com/xity4uu-a11y/nexus-protocol","license":"https://opensource.org/licenses/MIT","description":"Open-core HTTP 402 micro-clearing SDK and AegisGate spend guardrail protocol for autonomous AI agents (LangChain, LangGraph, AutoGen, MCP, Express.js).","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"featureList":["HTTP 402 Payment Required challenge-response protocol (x402 compatible)","Ed25519 cryptographic voucher signing & anti-replay nonce enforcement","AegisGate hard per-call and per-session spend guardrails (max_cost_usd)","0.50% micro-clearing fee with $0.00 fixed floor","Zero-dependency TypeScript and Python SDKs"]}</script>
 </head>
 <body>
   <div class="stanford-ribbon" aria-hidden="true"></div>
@@ -668,7 +668,7 @@
           <span class="nav-desc">Architecture &amp; Security Posture</span>
         </button>
         <button class="nav-btn" data-panel="crypto402" onclick="switchPanel('crypto402')">
-          <span class="nav-lbl">HTTP 402 Crypto Studio</span>
+          <span class="nav-lbl">Cryptographic Clearing Studio</span>
           <span class="nav-desc">Local WebCrypto &amp; Fee Modeler</span>
         </button>
         <button class="nav-btn" data-panel="restricted" onclick="switchPanel('restricted')">
@@ -687,10 +687,10 @@
       <header>
         <div class="head-meta">
           <div class="head-title" id="h-title">Protocol Overview</div>
-          <div class="head-sub" id="h-sub">Cryptographic HTTP 402 micro-clearing &amp; AegisGate agent guardrails — Public Read-Only Showcase</div>
+          <div class="head-sub" id="h-sub">Autonomous AI agent micro-clearing, identity &amp; AegisGate spend guardrails — Public Read-Only Showcase</div>
         </div>
         <div class="head-actions">
-          <a class="btn btn-cardinal" href="./sandbox.html">Interactive 402 Sandbox</a>
+          <a class="btn btn-cardinal" href="./sandbox.html">Interactive Agent Sandbox</a>
           <a class="btn btn-gold" href="./portal/">Documentation</a>
           <button class="btn" onclick="switchPanel('restricted')">Enterprise Access</button>
         </div>
@@ -698,7 +698,7 @@
 
       <div class="compact-tabs" role="tablist" aria-label="Sections">
         <button class="compact-tab active" data-panel="overview" onclick="switchPanel('overview')">Protocol Overview</button>
-        <button class="compact-tab" data-panel="crypto402" onclick="switchPanel('crypto402')">402 Crypto Studio</button>
+        <button class="compact-tab" data-panel="crypto402" onclick="switchPanel('crypto402')">Clearing Studio</button>
         <button class="compact-tab" data-panel="restricted" onclick="switchPanel('restricted')">Operator Suite (Locked)</button>
       </div>
 
@@ -751,7 +751,7 @@
                 Traditional card networks impose a 2.9% + $0.30 floor that renders sub-dollar agent-to-agent commerce unviable. Nexus replaces per-call payment friction with signed HTTP 402 vouchers, verifiable off-chain netting, and cryptographic spend policies.
               </p>
               <div class="row">
-                <a class="btn btn-cardinal" href="./sandbox.html">Launch Browser 402 Sandbox</a>
+                <a class="btn btn-cardinal" href="./sandbox.html">Launch Browser Agent Sandbox</a>
                 <button class="btn btn-gold" onclick="switchPanel('crypto402')">Test WebCrypto &amp; Savings</button>
               </div>
             </div>
@@ -775,7 +775,7 @@
             <h2>Three Production Layers — Cleanly Separated</h2>
             <div class="lock-grid">
               <div class="lock-tile">
-                <h3>1. A2A-402 Clearing Protocol</h3>
+                <h3>1. A2A Clearing Clearing Protocol</h3>
                 <p>Standard HTTP 402 challenge-response flow with Ed25519 / ECDSA voucher signatures and deterministic anti-replay nonces.</p>
               </div>
               <div class="lock-tile">
@@ -797,7 +797,7 @@
               <div>
                 <span class="kicker">Economic Proof</span>
                 <h2>Micro-Clearing Savings vs. Legacy Card Rails</h2>
-                <p class="muted" style="margin-bottom:0;">Live calculation comparing Stripe (2.9% + $0.30/tx) against Nexus A2A-402 progressive clearing (0.50%, $0.00 floor).</p>
+                <p class="muted" style="margin-bottom:0;">Live calculation comparing Stripe (2.9% + $0.30/tx) against Nexus Clearing progressive clearing (0.50%, $0.00 floor).</p>
               </div>
               <span class="pill pill-forest" id="w-pct">-99.92% FEES ELIMINATED</span>
             </div>
@@ -815,7 +815,7 @@
           <div class="grid-2">
             <div class="card">
               <span class="kicker">100% In-Browser Cryptography</span>
-              <h2>WebCrypto HTTP 402 Voucher Signer &amp; Verifier</h2>
+              <h2>WebCrypto Settlement Voucher Signer &amp; Verifier</h2>
               <p class="muted">
                 Generates an ephemeral ECDSA P-256 keypair inside your browser (<code>crypto.subtle</code>), signs a canonical HTTP 402 voucher using a neutral sandbox vault ID, and verifies tamper detection locally.
               </p>
@@ -842,7 +842,7 @@
 
             <div class="card">
               <span class="kicker">Interactive Financial Model</span>
-              <h2>HTTP 402 Clearing &amp; Netting Calculator</h2>
+              <h2>Autonomous Clearing &amp; Netting Calculator</h2>
               <p class="muted">
                 Adjust agent call volume, average ticket size, and multilateral netting overlap to model exact clearing economics.
               </p>
@@ -862,7 +862,7 @@
                 <div class="item-box mono" style="font-size:12.5px;display:grid;gap:8px;margin-bottom:0;">
                   <div class="row between"><span>Daily Gross Volume</span><strong id="c-gross">$500.00</strong></div>
                   <div class="row between"><span>Card Rail Fees</span><strong style="color:var(--cardinal);" id="c-card">$3,014.50</strong></div>
-                  <div class="row between"><span>Nexus A2A-402 Fee</span><strong style="color:var(--forest);" id="c-nx">$2.50</strong></div>
+                  <div class="row between"><span>Nexus Clearing Fee</span><strong style="color:var(--forest);" id="c-nx">$2.50</strong></div>
                   <div class="row between"><span>Net On-Chain Settlement</span><strong style="color:var(--bay);" id="c-moved">$75.00</strong></div>
                   <div class="row between" style="border-top:1px solid var(--border-subtle);padding-top:8px;">
                     <span>Projected Daily Savings</span><strong style="color:var(--forest);" id="c-save">$3,012.00</strong>
@@ -907,7 +907,7 @@
               Enterprise engineering teams and security reviewers can evaluate the public client-side HTTP 402 sandbox immediately or request provisioned credentials for a scoped private pilot.
             </p>
             <div class="row">
-              <a class="btn btn-cardinal" href="./sandbox.html">Open Client-Side 402 Sandbox</a>
+              <a class="btn btn-cardinal" href="./sandbox.html">Open Client-Side Agent Sandbox</a>
               <a class="btn btn-gold" href="./portal/">Read Public Integration Docs</a>
               <button class="btn" onclick="copySdkSnippet()">Copy Public SDK Example</button>
             </div>
@@ -923,7 +923,7 @@
     const SANDBOX_VAULT_ID = "0x0000000000000000000000000000000000000402";
     const META = {
       overview: ["Protocol Overview", "Cryptographic HTTP 402 micro-clearing & AegisGate agent guardrails — Public Read-Only Showcase"],
-      crypto402: ["HTTP 402 Crypto Studio", "100% browser-local WebCrypto ECDSA P-256 verification & progressive fee modeling"],
+      crypto402: ["Cryptographic Clearing Studio", "100% browser-local WebCrypto ECDSA P-256 verification & progressive fee modeling"],
       restricted: ["Operator Suite (Restricted)", "Production treasury, router bridges & admin operations are isolated from public access"]
     };
 

@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="referrer" content="no-referrer" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'none'; base-uri 'self'; form-action 'none';" />
-  <title>Interactive HTTP 402 AI Agent Payment Sandbox — Nexus Protocol</title>
+  <title>Interactive Autonomous AI Agent Settlement Sandbox — Nexus Protocol</title>
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
   <meta name="description" content="Test live browser-local HTTP 402 agent-to-agent settlement, WebCrypto signature verification, tamper rejection (HTTP 403), and AegisGate budget cap guardrails in under 3 seconds." />
-  <meta property="og:title" content="Nexus A2A-402 — Interactive Cryptographic Sandbox" />
+  <meta property="og:title" content="Nexus Clearing — Interactive Cryptographic Sandbox" />
   <meta property="og:description" content="100% browser-local HTTP 402 cryptographic settlement simulation with Stanford editorial precision." />
   <!-- Authentic Stanford Editorial Typography: Source Serif 4 + Source Sans 3 + Geist Mono -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -631,7 +631,7 @@
   <meta property="og:image" content="https://xity4uu-a11y.github.io/nexus-protocol/assets/nexus-brand-sheet-v2.jpg" />
   <meta property="og:image:alt" content="Nexus Protocol — Cardinal Red and Burnished Gold Institutional Brand Identity" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="Interactive HTTP 402 AI Agent Payment Sandbox — Nexus Protocol" />
+  <meta name="twitter:title" content="Interactive Autonomous AI Agent Settlement Sandbox — Nexus Protocol" />
   <meta name="twitter:description" content="Test live browser-local HTTP 402 agent-to-agent settlement, WebCrypto signature verification, tamper rejection (HTTP 403), and AegisGate budget cap guardrails in under 3 seconds." />
   <meta name="twitter:image" content="https://xity4uu-a11y.github.io/nexus-protocol/assets/nexus-brand-sheet-v2.jpg" />
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Nexus HTTP 402 Interactive Sandbox","applicationCategory":"DeveloperApplication","url":"https://xity4uu-a11y.github.io/nexus-protocol/sandbox.html","isAccessibleForFree":true,"description":"Zero-setup client-side cryptographic HTTP 402 simulation for autonomous AI agent payments."}</script>
@@ -714,7 +714,7 @@
     <!-- 4-Stage Transaction Pipeline -->
     <section class="pipeline-card" aria-label="4-Stage Settlement Pipeline">
       <div class="pipeline-head">
-        <div class="pipeline-title">Live HTTP 402 Cryptographic Settlement Pipeline</div>
+        <div class="pipeline-title">Live Autonomous Cryptographic Settlement Pipeline</div>
         <div class="mono" style="font-size:11.5px;color:var(--text-secondary);" id="pipe-status">Waiting for transaction...</div>
       </div>
       <div class="pipeline">
@@ -1041,7 +1041,7 @@ const gate = seller.gate402({
 
       logBuyer("c-green", `OK Budget check passed: $${priceUsd.toFixed(4)} <= max_cost_usd ($${maxCapUsd.toFixed(4)})`);
       const canonical = [
-        "NEXUS-A2A-402-VOUCHER-V1",
+        "NEXUS-A2A Clearing-VOUCHER-V1",
         `invoice:${invoiceId}`,
         `payer:${buyerDid}`,
         `payee:${sellerDid}`,
@@ -1078,7 +1078,7 @@ const gate = seller.gate402({
       await sleep(380);
 
       const verifyPayload = [
-        "NEXUS-A2A-402-VOUCHER-V1",
+        "NEXUS-A2A Clearing-VOUCHER-V1",
         `invoice:${sentVoucher.invoiceId}`,
         `payer:${sentVoucher.payerDid}`,
         `payee:${sentVoucher.payeeDid}`,
