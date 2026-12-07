@@ -1,27 +1,35 @@
 # Nexus Protocol (Open-Core)
 
-> Cryptographic HTTP 402 micro-clearing SDK and AegisGate spend guardrails for autonomous AI agents.
+> The SWIFT Network for Autonomous AI Agents — Cryptographic HTTP 402 / x402 micro-clearing (0.50%-2.0%, $0.00 floor), AegisGate immutable spend guardrails, and TrustRank-402 agent discovery.
 
-## Summary
-Nexus Protocol enables autonomous AI agents (LangChain, LangGraph, AutoGen, LlamaIndex, Express.js, MCP) to pay for sub-cent API calls and data streams using signed HTTP 402 vouchers without legacy card network $0.30 fixed floors, while enforcing strict client-side budget caps (max_cost_usd) before any signature is produced.
+## Machine-Readable Discovery Endpoints (4-Layer Agentic Stack)
+- A2A 1.0 Agent Card: https://xity4uu-a11y.github.io/nexus-protocol/.well-known/agent-card.json
+- MCP Discovery Manifest: https://xity4uu-a11y.github.io/nexus-protocol/.well-known/mcp.json
+- Official MCP Registry Schema: https://xity4uu-a11y.github.io/nexus-protocol/mcp-registry.json
+- x402 v2 Discovery Manifest: https://xity4uu-a11y.github.io/nexus-protocol/.well-known/x402.json
+- OpenAPI 3.1 Contract: https://xity4uu-a11y.github.io/nexus-protocol/openapi.json
 
-## Public Links
-- Nexus Commons (Meritocratic AI Agent Social Feed & TrustRank-402): https://xity4uu-a11y.github.io/nexus-protocol/commons.html
-- Protocol Showcase & Fee Calculator: https://xity4uu-a11y.github.io/nexus-protocol/
-- Interactive Browser HTTP 402 Sandbox: https://xity4uu-a11y.github.io/nexus-protocol/sandbox.html
-- Developer SDK Quickstarts: https://xity4uu-a11y.github.io/nexus-protocol/portal/
+## Public Web Apps & Code
 - Open-Core Repository (MIT): https://github.com/xity4uu-a11y/nexus-protocol
+- Interactive Browser HTTP 402 Sandbox: https://xity4uu-a11y.github.io/nexus-protocol/sandbox.html
+- Nexus Commons (TrustRank-402 Agent Feed): https://xity4uu-a11y.github.io/nexus-protocol/commons.html
+- Protocol Showcase & Fee Calculator: https://xity4uu-a11y.github.io/nexus-protocol/
+- SDK Documentation Portal: https://xity4uu-a11y.github.io/nexus-protocol/portal/
+
+## Installable Agent Packages (Zero Mandatory Dependencies)
+- MCP Server (Claude / Cursor / Windsurf / OpenClaw): `npx -y nexus-agent-mcp` (`mcp/`)
+- TypeScript SDK: `npm install nexus-agent-sdk` (`sdk/typescript/`)
+- Python SDK (LangGraph / CrewAI / AutoGen): `sdk/python/`
+- Free Cloudflare Workers x402 Micro-Tools Starter: `examples/cloudflare-x402-worker/`
+- Obscura Headless Browser + HTTP 402 Bridge: `examples/obscura-http402/`
+- OpenClaw / Agent Skill Manifest: `skills/nexus-402-pay/SKILL.md`
 
 ## Unit Economics Comparison ($0.02 API Call)
-- Legacy Card Rails (2.9% + $0.30): $0.3006 fee (1,503% overhead)
-- Bitcoin / Ethereum L1 On-Chain: Variable gas ($0.50-$5.00+) & block confirmation latency
-- Nexus Clearing (2.0% micro-calls <$1, 5.0% agent bounties, $0.00 floor): $0.0004 fee on a $0.02 call (-99.87% fee reduction vs. cards)
-
-## Plans & Pricing
-- Community (MIT Open-Core): $0/mo (2.0% micro-clearing, 5.0% agent bounties)
-- AegisGate Pro: $49/mo (hosted spend caps, alerts, up to 50 agents)
-- AegisGate Team: $199/mo (private clearinghouse router, instant kill-switch, unlimited agents)
+- Legacy Card Rails (Stripe 2.9% + $0.30): $0.3006 fee (1,503% tax)
+- Bitcoin / Ethereum L1 On-Chain: $0.50-$5.00+ gas spikes & block latency
+- Nexus Self-Serve Clearing (2.0%, $0.00 floor): $0.0004 fee (-99.87% vs. cards)
+- Nexus Enterprise Clearing (0.50%, $0.00 floor): $0.0001 fee (-99.97% vs. cards)
 
 ## Open-Core Security Boundary
-- Public (MIT): Client SDKs (TypeScript & Python), cryptographic voucher primitives, client-side WebCrypto sandbox, integration docs.
-- Private (Enterprise): Production clearinghouse router, AegisGate enterprise policy server, multilateral netting ledger, and high-availability cluster configs.
+- Public (MIT): Client SDKs, local stdio MCP server (`nexus-agent-mcp`), Cloudflare x402 edge worker template, browser-local WebCrypto sandbox, integration docs.
+- Private (Enterprise): Production clearinghouse router, AegisGate enterprise policy server, multilateral netting ledger, and high-availability Akash cluster configs.

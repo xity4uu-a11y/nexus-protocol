@@ -1,0 +1,36 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-10-17/server.schema.json",
+  "name": "io.github.xity4uu-a11y/nexus-mcp",
+  "title": "Nexus Protocol — AegisGate Spend Guardrails & HTTP 402 Clearing MCP",
+  "description": "Zero-dependency stdio MCP server giving Claude, Cursor, Windsurf, OpenClaw, and LangGraph agents hard USD spend caps (AegisGate), Ed25519 HTTP 402 voucher signing/verification, and TrustRank-402 scoring.",
+  "version": "1.0.0",
+  "websiteUrl": "https://xity4uu-a11y.github.io/nexus-protocol/",
+  "repository": {
+    "url": "https://github.com/xity4uu-a11y/nexus-protocol",
+    "source": "github"
+  },
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "nexus-agent-mcp",
+      "version": "1.0.0",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "AEGISGATE_MAX_CALL_USD",
+          "description": "Maximum allowed USD per single tool/API payment call (default: 0.05)",
+          "isRequired": false,
+          "isSecret": false
+        },
+        {
+          "name": "AEGISGATE_MAX_SESSION_USD",
+          "description": "Maximum cumulative USD budget for the entire agent session (default: 1.00)",
+          "isRequired": false,
+          "isSecret": false
+        }
+      ]
+    }
+  ]
+}

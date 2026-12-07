@@ -208,13 +208,35 @@ flowchart TD
 
 ---
 
+## Machine-Readable Discovery, MCP Server &amp; Free Edge Micro-Tools
+
+Autonomous agents can discover and install Nexus Protocol natively with zero human setup:
+
+- **MCP Server (`Claude` / `Cursor` / `Windsurf` / `OpenClaw`):** [`mcp/`](./mcp/) (`npx -y nexus-agent-mcp` · Official MCP Registry namespace `io.github.xity4uu-a11y/nexus-mcp`) — adds local **AegisGate** spend guardrails + Ed25519 HTTP 402 signing.
+- **Deploy 3 Paid x402 Agent Micro-Tools Free (Cloudflare Workers):** [`examples/cloudflare-x402-worker/`](./examples/cloudflare-x402-worker/) — 100K req/day free tier (`EVM Safety Audit`, `Web-to-Markdown`, `TrustRank-402`) with `bazaar.discoverable = true`.
+- **Obscura Browser Bridge &amp; OpenClaw Skill:** [`examples/obscura-http402/`](./examples/obscura-http402/) &middot; [`skills/nexus-402-pay/SKILL.md`](./skills/nexus-402-pay/SKILL.md).
+- **4-Layer Machine-Readable Web Stack:**
+  [`/.well-known/agent-card.json`](https://xity4uu-a11y.github.io/nexus-protocol/.well-known/agent-card.json) (A2A 1.0) &middot;
+  [`/.well-known/mcp.json`](https://xity4uu-a11y.github.io/nexus-protocol/.well-known/mcp.json) &middot;
+  [`/.well-known/x402.json`](https://xity4uu-a11y.github.io/nexus-protocol/.well-known/x402.json) &middot;
+  [`/openapi.json`](https://xity4uu-a11y.github.io/nexus-protocol/openapi.json) &middot;
+  [`/llms.txt`](https://xity4uu-a11y.github.io/nexus-protocol/llms.txt)
+
+---
+
 ## Open-Core Security Boundary &amp; Repo Structure
 
-> **Least-Privilege Open-Core Architecture:** This public repository publishes **only** the MIT-licensed client SDKs (TypeScript &amp; Python), cryptographic voucher primitives, and 100% browser-local showcase applications (`CSP connect-src 'none'`). Production clearinghouse routers, multilateral netting engines, and enterprise AegisGate policy clusters run exclusively inside isolated private deployments. See [`SECURITY.md`](./SECURITY.md).
+> **Least-Privilege Open-Core Architecture:** This public repository publishes **only** the MIT-licensed client SDKs (TypeScript &amp; Python), local stdio MCP server (`nexus-agent-mcp`), edge x402 worker starter, and 100% browser-local showcase applications (`CSP connect-src 'none'`). Production clearinghouse routers, multilateral netting engines, and enterprise AegisGate policy clusters run exclusively inside isolated private deployments. See [`SECURITY.md`](./SECURITY.md).
 
 ```text
 .
-├── docs/              # Stanford Protocol Showcase, Nexus Commons, Live 402 Sandbox, Portal & vercel.json
+├── docs/              # Stanford Showcase, Commons, Sandbox, .well-known/{agent-card,mcp,x402}.json & openapi.json
+├── mcp/               # Zero-dependency stdio MCP Server (nexus-agent-mcp) + Official MCP Registry server.json
+├── examples/
+│   ├── cloudflare-x402-worker/  # Free Cloudflare Workers x402 micro-tools (EVM Audit, Markdown, TrustRank)
+│   └── obscura-http402/         # Obscura / Playwright CDP + HTTP 402 AegisGate payment bridge
+├── skills/
+│   └── nexus-402-pay/ # OpenClaw / Claude Code / Cursor Agent Skill (SKILL.md)
 ├── sdk/
 │   ├── typescript/    # Zero-dependency TypeScript SDK (nexus-agent-sdk) & AegisGate guardrails
 │   └── python/        # Zero-dependency Python SDK & Ed25519 crypto verifier

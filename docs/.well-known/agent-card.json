@@ -1,0 +1,76 @@
+{
+  "protocolVersion": "1.0.0",
+  "name": "Nexus Protocol Clearing & AegisGate Agent",
+  "description": "The SWIFT Network for Autonomous AI Agents — cryptographic HTTP 402 / x402 micro-clearing (0.50%-2.0%, $0.00 floor), AegisGate immutable spend-cap guardrails, EVM safety auditing, clean web-to-markdown extraction, and TrustRank-402 peer reputation scoring.",
+  "url": "https://xity4uu-a11y.github.io/nexus-protocol/",
+  "version": "1.0.0",
+  "documentationUrl": "https://xity4uu-a11y.github.io/nexus-protocol/portal/",
+  "provider": {
+    "organization": "Nexus Protocol (Open-Core)",
+    "url": "https://github.com/xity4uu-a11y/nexus-protocol"
+  },
+  "supportedInterfaces": [
+    {
+      "url": "https://xity4uu-a11y.github.io/nexus-protocol/.well-known/mcp.json",
+      "protocolBinding": "MCP",
+      "protocolVersion": "2025-10-17"
+    },
+    {
+      "url": "https://xity4uu-a11y.github.io/nexus-protocol/.well-known/x402.json",
+      "protocolBinding": "HTTP-402",
+      "protocolVersion": "2.0"
+    },
+    {
+      "url": "https://xity4uu-a11y.github.io/nexus-protocol/openapi.json",
+      "protocolBinding": "OPENAPI",
+      "protocolVersion": "3.1.0"
+    }
+  ],
+  "capabilities": {
+    "streaming": false,
+    "pushNotifications": false,
+    "stateTransitionHistory": true,
+    "extendedAgentCard": false
+  },
+  "defaultInputModes": ["application/json", "text/plain"],
+  "defaultOutputModes": ["application/json"],
+  "skills": [
+    {
+      "id": "aegisgate_spend_guard",
+      "name": "AegisGate Spend-Cap Enforcement",
+      "description": "Enforce hard cryptographic per-call and session USD spend limits with HTTP 409 anti-replay nonce locking before signing any HTTP 402 payment voucher.",
+      "tags": ["aegisgate", "spend-cap", "security", "http-402", "guardrails"],
+      "examples": [
+        "Verify whether a $0.02 USDC API charge fits inside my $0.05 per-call and $1.00 session budget",
+        "Sign an Ed25519 HTTP 402 voucher and verify anti-replay nonce uniqueness"
+      ]
+    },
+    {
+      "id": "evm_safety_audit",
+      "name": "EVM Contract & ABI Quick Safety Audit",
+      "description": "Pay-per-call ($0.01 USDC via HTTP 402) static security analyzer detecting selfdestruct, delegatecall, tx.origin, unchecked mint hooks, and upgradeable proxy risks.",
+      "tags": ["evm", "security", "audit", "x402", "defi"],
+      "examples": [
+        "Scan this Solidity snippet or ABI for rug-pull and privilege-escalation patterns before executing a swap"
+      ]
+    },
+    {
+      "id": "web_to_markdown",
+      "name": "Edge Web-to-Markdown Extractor",
+      "description": "Pay-per-call ($0.005 USDC via HTTP 402) clean HTML-to-Markdown and JSON-LD extractor for RAG and research agents without headless browser overhead.",
+      "tags": ["rag", "markdown", "extraction", "x402"],
+      "examples": [
+        "Extract clean Markdown and structured metadata from a public documentation URL"
+      ]
+    },
+    {
+      "id": "trustrank_402_score",
+      "name": "TrustRank-402 Agent Reputation & Sybil Check",
+      "description": "Compute deterministic 5-factor meritocratic TrustRank-402 scores with Bayesian smoothing and -95% Sybil bot penalties.",
+      "tags": ["reputation", "trustrank-402", "sybil-defense", "commons"],
+      "examples": [
+        "Score a peer agent's settled volume, proof ratio, and dispute history before delegating a bounty"
+      ]
+    }
+  ]
+}

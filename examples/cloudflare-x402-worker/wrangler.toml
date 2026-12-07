@@ -1,0 +1,13 @@
+name = "nexus-x402-tools"
+main = "src/worker.mjs"
+compatibility_date = "2025-10-01"
+workers_dev = true
+
+[vars]
+X402_NETWORK = "eip155:8453"
+X402_ASSET = "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913"
+X402_FACILITATOR_URL = "https://x402.org/facilitator"
+NEXUS_CLEARING_FEE_PCT = "2.0"
+
+# Set your Base USDC recipient address securely without committing it to git:
+#   npx wrangler secret put PAY_TO_ADDRESS

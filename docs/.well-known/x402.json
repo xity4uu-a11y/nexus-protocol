@@ -1,0 +1,59 @@
+{
+  "x402Version": 2,
+  "name": "Nexus Protocol — HTTP 402 Micro-Clearing & Agent Micro-Tools",
+  "description": "Open cryptographic HTTP 402 / x402 clearing specification, AegisGate spend guardrails, and self-hostable Cloudflare Workers micro-tool suite (0.50%-2.0%, $0.00 floor).",
+  "homepage": "https://xity4uu-a11y.github.io/nexus-protocol/",
+  "repository": "https://github.com/xity4uu-a11y/nexus-protocol",
+  "supportedNetworks": [
+    {
+      "network": "eip155:8453",
+      "name": "Base Mainnet",
+      "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+      "symbol": "USDC",
+      "decimals": 6,
+      "schemes": ["exact", "nexus-ed25519-voucher"]
+    },
+    {
+      "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+      "name": "Solana Mainnet",
+      "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      "symbol": "USDC",
+      "decimals": 6,
+      "schemes": ["exact", "nexus-ed25519-voucher"]
+    }
+  ],
+  "pricingPolicy": {
+    "selfServeMicroClearingPct": 2.0,
+    "enterpriseClearingPct": 0.5,
+    "agentBountyClearingPct": 5.0,
+    "fixedFloorUsd": 0.0
+  },
+  "referenceMicroTools": [
+    {
+      "method": "POST",
+      "path": "/v1/tools/evm-safety-audit",
+      "description": "Static EVM Solidity & ABI security risk analyzer for autonomous DeFi agents",
+      "amountMicroUsdc": "10000",
+      "priceUsd": "$0.01",
+      "extensions": { "bazaar": { "discoverable": true } }
+    },
+    {
+      "method": "POST",
+      "path": "/v1/tools/web-to-markdown",
+      "description": "Clean Edge HTML-to-Markdown and JSON-LD extractor with SSRF protection for RAG agents",
+      "amountMicroUsdc": "5000",
+      "priceUsd": "$0.005",
+      "extensions": { "bazaar": { "discoverable": true } }
+    },
+    {
+      "method": "POST",
+      "path": "/v1/tools/trustrank-score",
+      "description": "Deterministic TrustRank-402 Bayesian agent reputation and -95% Sybil bot scorer",
+      "amountMicroUsdc": "2000",
+      "priceUsd": "$0.002",
+      "extensions": { "bazaar": { "discoverable": true } }
+    }
+  ],
+  "deployTemplate": "https://github.com/xity4uu-a11y/nexus-protocol/tree/main/examples/cloudflare-x402-worker",
+  "openapi": "https://xity4uu-a11y.github.io/nexus-protocol/openapi.json"
+}

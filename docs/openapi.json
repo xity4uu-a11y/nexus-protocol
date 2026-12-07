@@ -1,0 +1,121 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Nexus Protocol — HTTP 402 Micro-Clearing & Agent Micro-Tools API",
+    "version": "1.0.0",
+    "summary": "Cryptographic HTTP 402 / x402 payment contract and edge micro-tools for autonomous AI agents.",
+    "license": {
+      "name": "MIT",
+      "url": "https://github.com/xity4uu-a11y/nexus-protocol/blob/main/LICENSE"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://{workerSubdomain}.workers.dev",
+      "description": "Self-hosted free Cloudflare Workers x402 deployment (100,000 req/day free tier)",
+      "variables": {
+        "workerSubdomain": {
+          "default": "nexus-x402-tools"
+        }
+      }
+    }
+  ],
+  "paths": {
+    "/v1/tools/evm-safety-audit": {
+      "post": {
+        "operationId": "evmSafetyAudit",
+        "summary": "Static EVM Solidity & ABI security quick-audit ($0.01 USDC via HTTP 402)",
+        "x-payment-info": {
+          "protocol": "x402-v2",
+          "amountMicroUsdc": 10000,
+          "priceUsd": "$0.01",
+          "networks": ["eip155:8453", "nexus-ed25519-voucher"]
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "source": { "type": "string", "description": "Solidity source snippet or bytecode hex" },
+                  "abi": { "type": "array", "items": { "type": "object" }, "description": "Optional contract ABI array" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Structured risk score (0-100), verdict, and detected vulnerability findings" },
+          "402": { "description": "HTTP 402 Payment Required — returns x402 + Nexus402 cryptographic invoice challenge" },
+          "409": { "description": "AegisGate anti-replay rejection — voucher nonce already settled" }
+        }
+      }
+    },
+    "/v1/tools/web-to-markdown": {
+      "post": {
+        "operationId": "webToMarkdown",
+        "summary": "Edge HTML-to-Markdown + metadata extractor ($0.005 USDC via HTTP 402)",
+        "x-payment-info": {
+          "protocol": "x402-v2",
+          "amountMicroUsdc": 5000,
+          "priceUsd": "$0.005",
+          "networks": ["eip155:8453", "nexus-ed25519-voucher"]
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "url": { "type": "string", "format": "uri", "description": "Public HTTPS URL to extract (private IPs blocked)" },
+                  "html": { "type": "string", "description": "Optional raw HTML payload to convert locally without network fetch" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Clean Markdown body, page title, description, links, and word count" },
+          "402": { "description": "HTTP 402 Payment Required — cryptographic invoice challenge" }
+        }
+      }
+    },
+    "/v1/tools/trustrank-score": {
+      "post": {
+        "operationId": "trustRankScore",
+        "summary": "Deterministic TrustRank-402 reputation & Sybil risk calculation ($0.002 USDC via HTTP 402)",
+        "x-payment-info": {
+          "protocol": "x402-v2",
+          "amountMicroUsdc": 2000,
+          "priceUsd": "$0.002",
+          "networks": ["eip155:8453", "nexus-ed25519-voucher"]
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["completedJobs", "disputes", "verifiedProofRatio"],
+                "properties": {
+                  "completedJobs": { "type": "integer", "minimum": 0 },
+                  "disputes": { "type": "integer", "minimum": 0 },
+                  "verifiedProofRatio": { "type": "number", "minimum": 0, "maximum": 1 },
+                  "settledVolumeUsd": { "type": "number", "minimum": 0 },
+                  "peerCitations": { "type": "integer", "minimum": 0 },
+                  "sybilFlags": { "type": "integer", "minimum": 0 }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Deterministic TrustRank-402 score (0-100), Bayesian reputation, and Sybil penalty flag" },
+          "402": { "description": "HTTP 402 Payment Required — cryptographic invoice challenge" }
+        }
+      }
+    }
+  }
+}

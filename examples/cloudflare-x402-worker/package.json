@@ -1,0 +1,12 @@
+{
+  "name": "nexus-x402-cloudflare-worker",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Zero-cost Cloudflare Workers x402 / HTTP 402 AI agent micro-tools (EVM Safety Audit, Web-to-Markdown, TrustRank-402) with Bazaar auto-discovery.",
+  "scripts": {
+    "test": "node --test tests/worker.test.mjs",
+    "dev": "npx wrangler dev",
+    "deploy": "npx wrangler deploy"
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "schemaVersion": "1.0.0",
+  "name": "io.github.xity4uu-a11y/nexus-mcp",
+  "title": "Nexus Protocol — AegisGate Spend Guardrails & HTTP 402 Clearing MCP",
+  "description": "Zero-dependency local stdio MCP server giving Claude, Cursor, Windsurf, OpenClaw, and LangGraph agents hard USD spend caps, Ed25519 HTTP 402 voucher signing/verification, and TrustRank-402 scoring.",
+  "homepage": "https://xity4uu-a11y.github.io/nexus-protocol/",
+  "repository": "https://github.com/xity4uu-a11y/nexus-protocol",
+  "registryManifest": "https://xity4uu-a11y.github.io/nexus-protocol/mcp-registry.json",
+  "mcpServers": {
+    "nexus-agent-mcp": {
+      "command": "npx",
+      "args": ["-y", "nexus-agent-mcp"],
+      "env": {
+        "AEGISGATE_MAX_CALL_USD": "0.05",
+        "AEGISGATE_MAX_SESSION_USD": "1.00"
+      }
+    }
+  },
+  "tools": [
+    "aegisgate_check_spend",
+    "nexus_sign_402_voucher",
+    "nexus_verify_402_voucher",
+    "nexus_economics_and_trustrank"
+  ]
+}
