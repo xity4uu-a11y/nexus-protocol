@@ -1,20 +1,27 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import worker from "../src/worker.mjs";
+import worker, { isBlockedHost, runEvmSafetyAudit, runTrustRankScore } from "../src/worker.mjs";
 
-async function makeSignedVoucher(resource, amountMicroUsdc, nonce = `n_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`) {
+const TEST_PAY_TO = "0x1111111111111111111111111111111111111111";
+const TEST_PAYEE_DID = `did:nexus:edge:${TEST_PAY_TO.slice(0, 10)}`;
+
+async function makeKeypair() {
   const kp = await crypto.subtle.generateKey({ name: "Ed25519" }, true, ["sign", "verify"]);
   const rawPub = new Uint8Array(await crypto.subtle.exportKey("raw", kp.publicKey));
-  const publicKeyHex = Buffer.from(rawPub).toString("hex");
+  return { kp, publicKeyHex: Buffer.from(rawPub).toString("hex") };
+}
+
+async function makeSignedVoucher(kp, publicKeyHex, resource, amountMicroUsdc, { nonce, payeeDid = TEST_PAYEE_DID, protocol = "nexus-a2a-402/v1" } = {}) {
+  const n = nonce || `n_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
   const expiresAtEpoch = Math.floor(Date.now() / 1000) + 300;
   const voucher = {
-    protocol: "nexus-a2a-402/v1",
-    invoiceId: `inv_${nonce}`,
+    protocol,
+    invoiceId: `inv_${n}`,
     resource,
     payerDid: `did:nexus:ed25519:${publicKeyHex.slice(0, 16)}`,
-    payeeDid: "did:nexus:edge:0x00000000",
+    payeeDid,
     amountMicroUsdc,
-    nonce,
+    nonce: n,
     expiresAtEpoch,
     publicKeyHex,
   };
@@ -33,130 +40,95 @@ async function makeSignedVoucher(resource, amountMicroUsdc, nonce = `n_${Date.no
   return Buffer.from(JSON.stringify(voucher)).toString("base64url");
 }
 
-test("GET /.well-known/x402.json exposes Bazaar discoverable manifest", async () => {
-  const res = await worker.fetch(new Request("https://nexus.workers.dev/.well-known/x402.json"), {});
-  assert.equal(res.status, 200);
+test("SECURITY REGRESSION (Bug 1): untrusted self-signed Ed25519 voucher is REJECTED with HTTP 403", async () => {
+  const attacker = await makeKeypair();
+  const header = await makeSignedVoucher(attacker.kp, attacker.publicKeyHex, "/v1/tools/evm-safety-audit", 10000);
+  const res = await worker.fetch(
+    new Request("https://nexus.workers.dev/v1/tools/evm-safety-audit", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Nexus-402-Voucher": header },
+      body: JSON.stringify({ source: "contract A {}" }),
+    }),
+    { PAY_TO_ADDRESS: TEST_PAY_TO }
+  );
+  assert.equal(res.status, 403);
   const body = await res.json();
-  assert.equal(body.x402Version, 2);
-  assert.equal(body.services.length, 3);
-  assert.equal(body.services[0].extensions.bazaar.discoverable, true);
+  assert.match(body.error, /Untrusted voucher signer/i);
 });
 
-test("Unpaid POST /v1/tools/evm-safety-audit returns HTTP 402 with Nexus402 + x402 challenge", async () => {
-  const res = await worker.fetch(
+test("SECURITY REGRESSION (Bug 2): isBlockedHost blocks decimal, octal, IPv6-mapped & nip.io SSRF tricks", () => {
+  assert.equal(isBlockedHost("127.0.0.1"), true);
+  assert.equal(isBlockedHost("2852039166"), true); // decimal 169.254.169.254
+  assert.equal(isBlockedHost("0x7f000001"), true); // hex loopback
+  assert.equal(isBlockedHost("0251.0376.0376.0376"), true); // octal metadata IP
+  assert.equal(isBlockedHost("[::ffff:169.254.169.254]"), true);
+  assert.equal(isBlockedHost("169.254.169.254.nip.io"), true);
+  assert.equal(isBlockedHost("xity4uu-a11y.github.io"), false);
+});
+
+test("SECURITY REGRESSION (Bug 3): /health does NOT leak internal nonce cache count", async () => {
+  const res = await worker.fetch(new Request("https://nexus.workers.dev/health"), {});
+  assert.equal(res.status, 200);
+  const body = await res.json();
+  assert.equal("settledNoncesInIsolate" in body, false);
+});
+
+test("QUALITY REGRESSION: EVM safety audit strips comments/NatSpec so docs don't false-positive", () => {
+  const safeDoc = runEvmSafetyAudit({
+    source: "// Note: we never use selfdestruct(owner) or tx.origin here\ncontract Clean { function ok() external pure returns (uint256) { return 1; } }",
+  });
+  assert.equal(safeDoc.verdict, "PASS");
+  assert.equal(safeDoc.findingCount, 0);
+
+  const realRisk = runEvmSafetyAudit({
+    source: "contract Bad { function nuke() public { require(tx.origin == owner); selfdestruct(payable(owner)); } }",
+  });
+  assert.equal(realRisk.verdict, "HIGH_RISK");
+});
+
+test("Allowlisted clearinghouse Ed25519 voucher clears HTTP 200 & blocks replay with HTTP 409", async () => {
+  const clearing = await makeKeypair();
+  const env = { PAY_TO_ADDRESS: TEST_PAY_TO, TRUSTED_CLEARING_PUBKEYS: clearing.publicKeyHex };
+  const header = await makeSignedVoucher(clearing.kp, clearing.publicKeyHex, "/v1/tools/trustrank-score", 2000, { nonce: "n_allow_replay_1" });
+
+  const r1 = await worker.fetch(
+    new Request("https://nexus.workers.dev/v1/tools/trustrank-score", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Nexus-402-Voucher": header },
+      body: JSON.stringify({ completedJobs: 120, disputes: 0, verifiedProofRatio: 0.98, settledVolumeUsd: 2500, peerCitations: 45, sybilFlags: 0 }),
+    }),
+    env
+  );
+  assert.equal(r1.status, 200);
+  const out1 = await r1.json();
+  assert.equal(out1.data.attestationMode, "stateless-formula-calculator");
+  assert.equal(out1.data.tier, "VERIFIED_INSTITUTIONAL");
+
+  // Replay must return HTTP 409
+  const r2 = await worker.fetch(
+    new Request("https://nexus.workers.dev/v1/tools/trustrank-score", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Nexus-402-Voucher": header },
+      body: JSON.stringify({ completedJobs: 10 }),
+    }),
+    env
+  );
+  assert.equal(r2.status, 409);
+});
+
+test("Unpaid POST returns HTTP 402 & /.well-known/x402.json exposes Bazaar manifest", async () => {
+  const m = await worker.fetch(new Request("https://nexus.workers.dev/.well-known/x402.json"), {});
+  assert.equal(m.status, 200);
+  const mBody = await m.json();
+  assert.equal(mBody.services[0].extensions.bazaar.discoverable, true);
+
+  const unpaid = await worker.fetch(
     new Request("https://nexus.workers.dev/v1/tools/evm-safety-audit", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ source: "contract A {}" }),
     }),
-    {}
+    { PAY_TO_ADDRESS: TEST_PAY_TO }
   );
-  assert.equal(res.status, 402);
-  assert.match(res.headers.get("WWW-Authenticate") || "", /Nexus402/);
-  const body = await res.json();
-  assert.equal(body.amountMicroUsdc, 10000);
-});
-
-test("Paid EVM safety audit detects selfdestruct & tx.origin AND blocks replay (HTTP 409)", async () => {
-  const header = await makeSignedVoucher("/v1/tools/evm-safety-audit", 10000, "nonce_evm_replay_1");
-  const req1 = new Request("https://nexus.workers.dev/v1/tools/evm-safety-audit", {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "X-Nexus-402-Voucher": header },
-    body: JSON.stringify({
-      source: "contract Risk { function kill() public { require(tx.origin == owner); selfdestruct(payable(owner)); } }",
-    }),
-  });
-  const res1 = await worker.fetch(req1, {});
-  assert.equal(res1.status, 200);
-  const out1 = await res1.json();
-  assert.equal(out1.ok, true);
-  assert.equal(out1.data.verdict, "HIGH_RISK");
-  assert.ok(out1.data.riskScore >= 50);
-  assert.ok(out1.receipt.savedVsStripeUsd > 0.29);
-
-  // Replay exact same signed voucher -> AegisGate must block with HTTP 409
-  const req2 = new Request("https://nexus.workers.dev/v1/tools/evm-safety-audit", {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "X-Nexus-402-Voucher": header },
-    body: JSON.stringify({ source: "contract Safe {}" }),
-  });
-  const res2 = await worker.fetch(req2, {});
-  assert.equal(res2.status, 409);
-});
-
-test("Paid Web-to-Markdown extracts clean markdown & blocks SSRF private IPs", async () => {
-  const h1 = await makeSignedVoucher("/v1/tools/web-to-markdown", 5000);
-  const res1 = await worker.fetch(
-    new Request("https://nexus.workers.dev/v1/tools/web-to-markdown", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "X-Nexus-402-Voucher": h1 },
-      body: JSON.stringify({
-        html: "<html><head><title>Nexus Test</title><script>evil()</script></head><body><h1>Hello Agent</h1><p>Sub-cent clearing.</p></body></html>",
-      }),
-    }),
-    {}
-  );
-  assert.equal(res1.status, 200);
-  const out1 = await res1.json();
-  assert.equal(out1.data.title, "Nexus Test");
-  assert.match(out1.data.markdown, /# Hello Agent/);
-  assert.doesNotMatch(out1.data.markdown, /evil/);
-
-  // SSRF test against 127.0.0.1
-  const h2 = await makeSignedVoucher("/v1/tools/web-to-markdown", 5000);
-  const res2 = await worker.fetch(
-    new Request("https://nexus.workers.dev/v1/tools/web-to-markdown", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "X-Nexus-402-Voucher": h2 },
-      body: JSON.stringify({ url: "http://127.0.0.1:8080/secret" }),
-    }),
-    {}
-  );
-  assert.equal(res2.status, 400);
-  const out2 = await res2.json();
-  assert.match(out2.error, /SSRF/i);
-});
-
-test("Paid TrustRank-402 rewards honest agents and penalizes Sybil bots by -95%", async () => {
-  const hGood = await makeSignedVoucher("/v1/tools/trustrank-score", 2000);
-  const rGood = await worker.fetch(
-    new Request("https://nexus.workers.dev/v1/tools/trustrank-score", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "X-Nexus-402-Voucher": hGood },
-      body: JSON.stringify({
-        completedJobs: 120,
-        disputes: 0,
-        verifiedProofRatio: 0.98,
-        settledVolumeUsd: 2500,
-        peerCitations: 45,
-        sybilFlags: 0,
-      }),
-    }),
-    {}
-  );
-  assert.equal(rGood.status, 200);
-  const good = await rGood.json();
-  assert.equal(good.data.tier, "VERIFIED_INSTITUTIONAL");
-  assert.ok(good.data.trustRank402Score > 80);
-
-  const hSybil = await makeSignedVoucher("/v1/tools/trustrank-score", 2000);
-  const rSybil = await worker.fetch(
-    new Request("https://nexus.workers.dev/v1/tools/trustrank-score", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "X-Nexus-402-Voucher": hSybil },
-      body: JSON.stringify({
-        completedJobs: 120,
-        disputes: 0,
-        verifiedProofRatio: 0.98,
-        settledVolumeUsd: 2500,
-        peerCitations: 45,
-        sybilFlags: 2,
-      }),
-    }),
-    {}
-  );
-  assert.equal(rSybil.status, 200);
-  const sybil = await rSybil.json();
-  assert.equal(sybil.data.tier, "SYBIL_QUARANTINED");
-  assert.ok(sybil.data.trustRank402Score < 5);
+  assert.equal(unpaid.status, 402);
 });

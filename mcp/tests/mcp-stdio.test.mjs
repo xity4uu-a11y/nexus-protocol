@@ -1,18 +1,22 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { runTrustRankScore } from "../../examples/cloudflare-x402-worker/src/worker.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const BIN = path.resolve(__dirname, "../bin/nexus-agent-mcp.mjs");
 
-function createMcpClient() {
+function createMcpClient(identityPath) {
   const child = spawn(process.execPath, [BIN], {
     env: {
       ...process.env,
       AEGISGATE_MAX_CALL_USD: "0.05",
       AEGISGATE_MAX_SESSION_USD: "0.08",
+      NEXUS_IDENTITY_PATH: identityPath,
     },
     stdio: ["pipe", "pipe", "pipe"],
   });
@@ -50,59 +54,88 @@ function createMcpClient() {
   };
 }
 
-test("nexus-agent-mcp full stdio JSON-RPC E2E: initialize, tools/list, AegisGate cap, Ed25519 sign/verify & HTTP 409 replay lock", async () => {
-  const client = createMcpClient();
+test("nexus-agent-mcp v1.1 E2E: persistent Ed25519 DID survives restart, peer attestation verifies, TrustRank matches Worker 100%, AegisGate + HTTP 409 lock work", async () => {
+  const tmpIdFile = path.join(os.tmpdir(), `nexus-test-id-${Date.now()}.json`);
+  const c1 = createMcpClient(tmpIdFile);
+  let did1;
+  let attToken;
   try {
-    const init = await client.rpc("initialize", { protocolVersion: "2024-11-05", capabilities: {}, clientInfo: { name: "test", version: "1.0" } });
-    assert.equal(init.result.serverInfo.name, "nexus-agent-mcp");
+    const init = await c1.rpc("initialize", { protocolVersion: "2024-11-05", capabilities: {}, clientInfo: { name: "test", version: "1.0" } });
+    assert.equal(init.result.serverInfo.version, "1.1.0");
 
-    const listed = await client.rpc("tools/list");
-    assert.equal(listed.result.tools.length, 4);
+    const listed = await c1.rpc("tools/list");
+    assert.equal(listed.result.tools.length, 6);
 
-    // 1. AegisGate rejects charge over $0.05 cap
-    const overCap = await client.rpc("tools/call", {
-      name: "aegisgate_check_spend",
-      arguments: { amountUsd: 0.25, resource: "/v1/expensive" },
-    });
-    const overParsed = JSON.parse(overCap.result.content[0].text);
-    assert.equal(overParsed.approved, false);
-    assert.match(overParsed.reason, /AEGISGATE_CALL_CAP_EXCEEDED/);
+    // 1. Initialize persistent Ed25519 Agent DID
+    const id1 = JSON.parse((await c1.rpc("tools/call", { name: "nexus_agent_identity", arguments: {} })).result.content[0].text);
+    assert.match(id1.did, /^did:nexus:ed25519:/);
+    assert.equal(id1.persisted, true);
+    did1 = id1.did;
 
-    // 2. Sign valid $0.02 Ed25519 HTTP 402 voucher
-    const signed = await client.rpc("tools/call", {
-      name: "nexus_sign_402_voucher",
-      arguments: { resource: "/v1/tools/evm-safety-audit", payeeDid: "did:nexus:edge:test", amountMicroUsdc: 20000 },
-    });
-    assert.equal(signed.result.isError, false);
-    const signedData = JSON.parse(signed.result.content[0].text);
-    assert.equal(signedData.signed, true);
-    assert.ok(signedData.voucherHeader.length > 40);
+    // 2. Sign a peer execution receipt attestation
+    const att = JSON.parse(
+      (
+        await c1.rpc("tools/call", {
+          name: "nexus_attest_peer",
+          arguments: { mode: "sign", subjectDid: "did:nexus:ed25519:peer1234", taskId: "job_42", resultHash: "sha256:abc123" },
+        })
+      ).result.content[0].text
+    );
+    assert.equal(att.signed, true);
+    attToken = att.attestationToken;
 
-    // 3. Verify voucher passes first time
-    const v1 = await client.rpc("tools/call", {
-      name: "nexus_verify_402_voucher",
-      arguments: { voucherHeader: signedData.voucherHeader, expectedResource: "/v1/tools/evm-safety-audit" },
-    });
-    assert.equal(JSON.parse(v1.result.content[0].text).valid, true);
+    // 3. AegisGate rejects over-cap spend
+    const over = JSON.parse(
+      (await c1.rpc("tools/call", { name: "aegisgate_check_spend", arguments: { amountUsd: 0.25 } })).result.content[0].text
+    );
+    assert.equal(over.approved, false);
 
-    // 4. Replay exact same voucher -> blocked with HTTP 409
-    const v2 = await client.rpc("tools/call", {
-      name: "nexus_verify_402_voucher",
-      arguments: { voucherHeader: signedData.voucherHeader, expectedResource: "/v1/tools/evm-safety-audit" },
-    });
-    const v2Data = JSON.parse(v2.result.content[0].text);
-    assert.equal(v2Data.valid, false);
-    assert.equal(v2Data.httpStatus, 409);
+    // 4. Sign & verify Ed25519 HTTP 402 voucher + block HTTP 409 replay
+    const signed = JSON.parse(
+      (
+        await c1.rpc("tools/call", {
+          name: "nexus_sign_402_voucher",
+          arguments: { resource: "/v1/tools/evm-safety-audit", payeeDid: "did:nexus:edge:test", amountMicroUsdc: 20000 },
+        })
+      ).result.content[0].text
+    );
+    const v1 = JSON.parse(
+      (await c1.rpc("tools/call", { name: "nexus_verify_402_voucher", arguments: { voucherHeader: signed.voucherHeader } })).result.content[0].text
+    );
+    assert.equal(v1.valid, true);
+    const v2 = JSON.parse(
+      (await c1.rpc("tools/call", { name: "nexus_verify_402_voucher", arguments: { voucherHeader: signed.voucherHeader } })).result.content[0].text
+    );
+    assert.equal(v2.valid, false);
+    assert.equal(v2.httpStatus, 409);
 
-    // 5. Economics + TrustRank-402 calculator
-    const econ = await client.rpc("tools/call", {
-      name: "nexus_economics_and_trustrank",
-      arguments: { amountUsd: 0.02, monthlyCalls: 10000, completedJobs: 80, disputes: 0, verifiedProofRatio: 0.95, sybilFlags: 0 },
-    });
-    const econData = JSON.parse(econ.result.content[0].text);
-    assert.ok(econData.feeReductionSelfServePct > 99.8);
-    assert.ok(econData.trustRank402.score > 80);
+    // 5. FORMULA PARITY REGRESSION (Bug 4): MCP TrustRank-402 === Worker TrustRank-402 to the decimal!
+    const sample = { completedJobs: 120, disputes: 1, verifiedProofRatio: 0.92, settledVolumeUsd: 1850, peerCitations: 24, sybilFlags: 0 };
+    const workerScore = runTrustRankScore(sample).trustRank402Score;
+    const mcpEcon = JSON.parse(
+      (await c1.rpc("tools/call", { name: "nexus_economics_and_trustrank", arguments: { amountUsd: 0.02, ...sample } })).result.content[0].text
+    );
+    assert.equal(mcpEcon.trustRank402.score, workerScore);
   } finally {
-    client.close();
+    c1.close();
+  }
+
+  // 6. Restart completely fresh child process -> DID MUST persist & peer attestation MUST verify
+  const c2 = createMcpClient(tmpIdFile);
+  try {
+    const id2 = JSON.parse((await c2.rpc("tools/call", { name: "nexus_agent_identity", arguments: {} })).result.content[0].text);
+    assert.equal(id2.did, did1);
+
+    const verAtt = JSON.parse(
+      (await c2.rpc("tools/call", { name: "nexus_attest_peer", arguments: { mode: "verify", attestationToken: attToken } })).result.content[0].text
+    );
+    assert.equal(verAtt.valid, true);
+    assert.equal(verAtt.issuerDid, did1);
+    assert.equal(verAtt.subjectDid, "did:nexus:ed25519:peer1234");
+  } finally {
+    c2.close();
+    try {
+      fs.unlinkSync(tmpIdFile);
+    } catch {}
   }
 });

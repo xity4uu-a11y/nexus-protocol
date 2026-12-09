@@ -1,45 +1,49 @@
 /**
- * Nexus Protocol — Zero-Dependency Cloudflare Workers x402 Agent Micro-Tools
+ * Nexus Protocol — Hardened Zero-Dependency Cloudflare Workers x402 Agent Micro-Tools (v1.1)
  *
- * Deploy free on Cloudflare Workers (100,000 req/day free tier, *.workers.dev — $0 domain required).
- * Exposes 3 high-demand AI-agent tools gated by HTTP 402 (Coinbase x402 v2 OR Nexus Ed25519 Vouchers):
- *   1. POST /v1/tools/evm-safety-audit  ($0.010 USDC) — Static Solidity/ABI rug-pull & risk audit
- *   2. POST /v1/tools/web-to-markdown   ($0.005 USDC) — Clean HTML-to-Markdown & JSON-LD extractor
- *   3. POST /v1/tools/trustrank-score   ($0.002 USDC) — Deterministic TrustRank-402 & Sybil scorer
- *
- * Discovery endpoints (FREE):
- *   GET /.well-known/x402  &  /.well-known/x402.json   (bazaar.discoverable = true)
- *   GET /.well-known/agent-card.json                   (A2A 1.0 Agent Card)
- *   GET /openapi.json                                  (OpenAPI 3.1.0 + x-payment-info)
- *   GET /health
+ * Security-hardened following adversarial red-team audit:
+ *   - Strict payment trust anchor: untrusted self-signed Ed25519 vouchers are REJECTED by default;
+ *     live mode requires X-PAYMENT (x402 USDC facilitator) OR an explicitly allowlisted
+ *     `env.TRUSTED_CLEARING_PUBKEYS` signer bound to this Worker's exact `payeeDid`.
+ *   - Strict SSRF protection: `redirect: "manual"` with max 3 validated hops + blocks decimal/octal/hex
+ *     IPs, IPv4-mapped IPv6 (`::ffff:*`), IPv6 ULA/link-local, RFC1918, loopback & DNS rebind helpers.
+ *   - OOM & ReDoS bounds: 1 MB HTML cap, 200 KB Solidity cap, comment/NatSpec stripping before scan.
+ *   - Cross-isolate anti-replay: supports Cloudflare KV (`env.NONCE_KV`) with automatic expiry TTL,
+ *     plus TTL-pruned bounded in-isolate Map fallback; `/health` leaks zero internal cache counts.
+ *   - Strict canonical voucher typing: enforces safe integers & exact protocol string (`nexus-a2a-402/v1`).
  */
 
 const BASE_USDC = "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913";
 const DEFAULT_NETWORK = "eip155:8453";
 const DEFAULT_FACILITATOR = "https://x402.org/facilitator";
+const PROTOCOL_ID = "nexus-a2a-402/v1";
 
-// In-isolate AegisGate anti-replay nonce cache (bounded to prevent memory exhaustion)
-const SETTLED_NONCES = new Set();
 const MAX_NONCE_CACHE = 10_000;
+const MAX_HTML_BYTES = 1_048_576; // 1 MB cap (prevents 128 MB isolate OOM)
+const MAX_SOURCE_BYTES = 200_000; // 200 KB cap (prevents regex CPU exhaustion)
+const MAX_REDIRECT_HOPS = 3;
+
+// TTL-aware fallback nonce map: nonce -> expiresAtEpochSec (use env.NONCE_KV for cross-isolate global lock)
+const SETTLED_NONCES = new Map();
 
 export const PAID_TOOLS = {
   "/v1/tools/evm-safety-audit": {
     id: "evm_safety_audit",
     amountMicroUsdc: 10_000,
     priceUsd: "$0.01",
-    description: "Static EVM Solidity & ABI security risk analyzer for autonomous DeFi agents",
+    description: "Static EVM Solidity & ABI security risk analyzer (comment-stripped) for autonomous DeFi agents",
   },
   "/v1/tools/web-to-markdown": {
     id: "web_to_markdown",
     amountMicroUsdc: 5_000,
     priceUsd: "$0.005",
-    description: "Clean Edge HTML-to-Markdown and JSON-LD extractor with SSRF protection for RAG agents",
+    description: "Clean Edge HTML-to-Markdown and JSON-LD extractor with multi-hop SSRF & 1 MB OOM protection",
   },
   "/v1/tools/trustrank-score": {
     id: "trustrank_score",
     amountMicroUsdc: 2_000,
     priceUsd: "$0.002",
-    description: "Deterministic TrustRank-402 Bayesian agent reputation and -95% Sybil bot scorer",
+    description: "Deterministic stateless TrustRank-402 Bayesian score calculator (unified formula with nexus-agent-mcp)",
   },
 };
 
@@ -57,13 +61,39 @@ function jsonResponse(payload, status = 200, extraHeaders = {}) {
   });
 }
 
-function recordNonce(nonce) {
-  if (SETTLED_NONCES.has(nonce)) return false;
-  if (SETTLED_NONCES.size >= MAX_NONCE_CACHE) {
-    const first = SETTLED_NONCES.values().next().value;
-    SETTLED_NONCES.delete(first);
+function deriveWorkerPayeeDid(env) {
+  const payTo = (env?.PAY_TO_ADDRESS || "0x0000000000000000000000000000000000000000").toLowerCase();
+  return `did:nexus:edge:${payTo.slice(0, 10)}`;
+}
+
+async function lockNonce(nonce, expiresAtEpoch, env) {
+  const nowSec = Math.floor(Date.now() / 1000);
+  const ttlSec = Math.max(60, Math.min(86_400, expiresAtEpoch - nowSec + 60));
+
+  // Preferred global anti-replay across Cloudflare isolates via KV when bound
+  if (env?.NONCE_KV && typeof env.NONCE_KV.get === "function") {
+    const existing = await env.NONCE_KV.get(`nonce:${nonce}`);
+    if (existing !== null) return false;
+    await env.NONCE_KV.put(`nonce:${nonce}`, "1", { expirationTtl: ttlSec });
+    return true;
   }
-  SETTLED_NONCES.add(nonce);
+
+  // Fallback TTL-pruned in-isolate Map
+  const exp = SETTLED_NONCES.get(nonce);
+  if (exp !== undefined && exp >= nowSec) return false;
+
+  if (SETTLED_NONCES.size >= MAX_NONCE_CACHE) {
+    // First prune expired entries
+    for (const [k, v] of SETTLED_NONCES.entries()) {
+      if (v < nowSec) SETTLED_NONCES.delete(k);
+    }
+    // If still full, evict oldest
+    if (SETTLED_NONCES.size >= MAX_NONCE_CACHE) {
+      const oldest = SETTLED_NONCES.keys().next().value;
+      SETTLED_NONCES.delete(oldest);
+    }
+  }
+  SETTLED_NONCES.set(nonce, expiresAtEpoch);
   return true;
 }
 
@@ -88,23 +118,38 @@ function hexToBytes(hex) {
   return out;
 }
 
-function canonicalVoucherPayload(v) {
+export function canonicalVoucherPayload(v) {
   return JSON.stringify({
-    protocol: v.protocol || "nexus-a2a-402/v1",
+    protocol: v.protocol,
     invoiceId: v.invoiceId,
     resource: v.resource,
     payerDid: v.payerDid,
     payeeDid: v.payeeDid,
-    amountMicroUsdc: Number(v.amountMicroUsdc),
+    amountMicroUsdc: v.amountMicroUsdc,
     nonce: v.nonce,
-    expiresAtEpoch: Number(v.expiresAtEpoch || 0),
+    expiresAtEpoch: v.expiresAtEpoch,
   });
 }
 
+function getTrustedPubkeys(env) {
+  const raw = String(env?.TRUSTED_CLEARING_PUBKEYS || "").trim();
+  if (!raw) return new Set();
+  return new Set(
+    raw
+      .split(",")
+      .map((s) => s.trim().toLowerCase().replace(/^0x/, ""))
+      .filter(Boolean)
+  );
+}
+
 /**
- * Verifies a signed Nexus Ed25519 HTTP 402 voucher using WebCrypto (Cloudflare Workers + Node 20+).
+ * Verifies a signed Nexus Ed25519 HTTP 402 voucher using WebCrypto (strict trust anchor + strict types).
  */
-async function verifyNexusVoucherHeader(rawHeader, expectedResource, requiredMicroUsdc) {
+async function verifyNexusVoucherHeader(rawHeader, expectedResource, requiredMicroUsdc, env) {
+  if (rawHeader.length > 8192) {
+    return { ok: false, status: 403, error: "Oversized X-Nexus-402-Voucher header." };
+  }
+
   let voucher;
   try {
     const decoded = new TextDecoder().decode(base64UrlToBytes(rawHeader.trim()));
@@ -113,11 +158,52 @@ async function verifyNexusVoucherHeader(rawHeader, expectedResource, requiredMic
     return { ok: false, status: 403, error: "Malformed X-Nexus-402-Voucher header (expected base64url JSON)." };
   }
 
-  if (!voucher || !voucher.nonce || !voucher.publicKeyHex || !voucher.signatureHex) {
-    return { ok: false, status: 403, error: "Voucher missing required cryptographic fields (nonce, publicKeyHex, signatureHex)." };
+  // Strict schema & type validation BEFORE canonicalization (prevents coercion malleability)
+  if (
+    !voucher ||
+    typeof voucher !== "object" ||
+    voucher.protocol !== PROTOCOL_ID ||
+    typeof voucher.invoiceId !== "string" ||
+    typeof voucher.resource !== "string" ||
+    typeof voucher.payerDid !== "string" ||
+    typeof voucher.payeeDid !== "string" ||
+    typeof voucher.nonce !== "string" ||
+    !voucher.nonce.trim() ||
+    typeof voucher.publicKeyHex !== "string" ||
+    typeof voucher.signatureHex !== "string" ||
+    typeof voucher.amountMicroUsdc !== "number" ||
+    !Number.isSafeInteger(voucher.amountMicroUsdc) ||
+    typeof voucher.expiresAtEpoch !== "number" ||
+    !Number.isSafeInteger(voucher.expiresAtEpoch)
+  ) {
+    return {
+      ok: false,
+      status: 403,
+      error: "Voucher failed strict schema/type validation (exact protocol, safe integer amount/expiry & strings required).",
+    };
   }
 
-  if (Number(voucher.amountMicroUsdc) < requiredMicroUsdc) {
+  // Trust Anchor Check (eliminates self-signed free-tool bypass)
+  const normalizedPub = voucher.publicKeyHex.toLowerCase().replace(/^0x/, "");
+  const trustedKeys = getTrustedPubkeys(env);
+  const allowEphemeralTest = env?.ALLOW_EPHEMERAL_TEST_VOUCHERS === "true";
+
+  if (!allowEphemeralTest && !trustedKeys.has(normalizedPub)) {
+    return {
+      ok: false,
+      status: 403,
+      error:
+        "Untrusted voucher signer: self-signed ephemeral Ed25519 vouchers are rejected. Pay via X-PAYMENT (x402 USDC) or sign with an allowlisted clearinghouse key.",
+    };
+  }
+
+  // Strict payee binding
+  const expectedPayeeDid = deriveWorkerPayeeDid(env);
+  if (voucher.payeeDid.toLowerCase() !== expectedPayeeDid) {
+    return { ok: false, status: 403, error: `Voucher payeeDid mismatch (expected ${expectedPayeeDid}).` };
+  }
+
+  if (voucher.amountMicroUsdc < requiredMicroUsdc) {
     return {
       ok: false,
       status: 402,
@@ -125,17 +211,17 @@ async function verifyNexusVoucherHeader(rawHeader, expectedResource, requiredMic
     };
   }
 
-  if (voucher.resource && voucher.resource !== expectedResource) {
+  if (voucher.resource !== expectedResource) {
     return { ok: false, status: 403, error: "Voucher resource binding mismatch." };
   }
 
   const nowSec = Math.floor(Date.now() / 1000);
-  if (voucher.expiresAtEpoch && Number(voucher.expiresAtEpoch) < nowSec) {
+  if (voucher.expiresAtEpoch < nowSec) {
     return { ok: false, status: 403, error: "Voucher expired." };
   }
 
   try {
-    const pubBytes = hexToBytes(voucher.publicKeyHex);
+    const pubBytes = hexToBytes(normalizedPub);
     const sigBytes = hexToBytes(voucher.signatureHex);
     const key = await crypto.subtle.importKey("raw", pubBytes, { name: "Ed25519" }, false, ["verify"]);
     const msgBytes = new TextEncoder().encode(canonicalVoucherPayload(voucher));
@@ -147,7 +233,8 @@ async function verifyNexusVoucherHeader(rawHeader, expectedResource, requiredMic
     return { ok: false, status: 403, error: `Ed25519 verification error: ${err.message}` };
   }
 
-  if (!recordNonce(String(voucher.nonce))) {
+  const locked = await lockNonce(voucher.nonce, voucher.expiresAtEpoch, env);
+  if (!locked) {
     return {
       ok: false,
       status: 409,
@@ -155,7 +242,7 @@ async function verifyNexusVoucherHeader(rawHeader, expectedResource, requiredMic
     };
   }
 
-  const amountUsd = Number(voucher.amountMicroUsdc) / 1_000_000;
+  const amountUsd = voucher.amountMicroUsdc / 1_000_000;
   const nexusFeeUsd = Number((amountUsd * 0.02).toFixed(6));
   const stripeFeeUsd = Number((amountUsd * 0.029 + 0.3).toFixed(6));
 
@@ -163,9 +250,10 @@ async function verifyNexusVoucherHeader(rawHeader, expectedResource, requiredMic
     ok: true,
     receipt: {
       rail: "nexus-ed25519-voucher",
-      invoiceId: voucher.invoiceId || `inv_${voucher.nonce.slice(0, 10)}`,
-      payerDid: voucher.payerDid || "did:nexus:anonymous",
-      settledMicroUsdc: Number(voucher.amountMicroUsdc),
+      invoiceId: voucher.invoiceId,
+      payerDid: voucher.payerDid,
+      payeeDid: voucher.payeeDid,
+      settledMicroUsdc: voucher.amountMicroUsdc,
       nexusFeeUsd,
       savedVsStripeUsd: Number(Math.max(0, stripeFeeUsd - nexusFeeUsd).toFixed(6)),
       settledAt: new Date().toISOString(),
@@ -242,17 +330,18 @@ function build402Challenge(requestUrl, toolPath, toolMeta, env) {
   const network = env?.X402_NETWORK || DEFAULT_NETWORK;
   const asset = env?.X402_ASSET || BASE_USDC;
   const payTo = env?.PAY_TO_ADDRESS || "0x0000000000000000000000000000000000000000";
+  const payeeDid = deriveWorkerPayeeDid(env);
 
-  const wwwAuth = `Nexus402 invoiceId="${invoiceId}", payee="did:nexus:edge:${payTo.slice(0, 10)}", amountMicroUsdc="${toolMeta.amountMicroUsdc}", chain="${network}", nonce="${nonce}", expiresAt="${expiresAtEpoch}"`;
+  const wwwAuth = `Nexus402 invoiceId="${invoiceId}", payee="${payeeDid}", amountMicroUsdc="${toolMeta.amountMicroUsdc}", chain="${network}", nonce="${nonce}", expiresAt="${expiresAtEpoch}"`;
 
   return jsonResponse(
     {
       x402Version: 2,
-      protocol: "nexus-a2a-402/v1",
-      error: "Payment Required — attach X-PAYMENT (x402 USDC) or X-Nexus-402-Voucher (Ed25519) header.",
+      protocol: PROTOCOL_ID,
+      error: "Payment Required — attach X-PAYMENT (x402 USDC) or allowlisted X-Nexus-402-Voucher header.",
       invoiceId,
       resource: toolPath,
-      payeeDid: `did:nexus:edge:${payTo.slice(0, 10)}`,
+      payeeDid,
       amountMicroUsdc: toolMeta.amountMicroUsdc,
       priceUsd: toolMeta.priceUsd,
       nonce,
@@ -272,6 +361,7 @@ function build402Challenge(requestUrl, toolPath, toolMeta, env) {
           scheme: "nexus-ed25519-voucher",
           header: "X-Nexus-402-Voucher",
           amountMicroUsdc: toolMeta.amountMicroUsdc,
+          requiresAllowlistedClearingKey: true,
           clearingFeePct: 2.0,
           fixedFloorUsd: 0,
         },
@@ -285,13 +375,27 @@ function build402Challenge(requestUrl, toolPath, toolMeta, env) {
 // ============================================================================
 // TOOL 1: Static EVM Solidity / ABI Safety Quick-Audit ($0.01 USDC)
 // ============================================================================
+function stripSolidityCommentsAndStrings(src) {
+  return src
+    .replace(/\/\*[\s\S]*?\*\//g, " ")
+    .replace(/\/\/[^\n]*/g, " ")
+    .replace(/"(?:\\.|[^"\\])*"/g, '""')
+    .replace(/'(?:\\.|[^'\\])*'/g, "''");
+}
+
 export function runEvmSafetyAudit(input) {
-  const source = typeof input?.source === "string" ? input.source : "";
+  const rawSource = typeof input?.source === "string" ? input.source : "";
   const abi = Array.isArray(input?.abi) ? input.abi : [];
 
-  if (!source.trim() && abi.length === 0) {
-    return { error: "Provide at least `source` (Solidity/bytecode string) or `abi` (JSON array)." };
+  if (!rawSource.trim() && abi.length === 0) {
+    return { error: "Provide at least `source` (Solidity string) or `abi` (JSON array)." };
   }
+  if (rawSource.length > MAX_SOURCE_BYTES) {
+    return { error: `Source exceeds ${MAX_SOURCE_BYTES} byte edge analysis cap.` };
+  }
+
+  // Strip comments, NatSpec & string literals so docs don't trigger false positives
+  const source = rawSource ? stripSolidityCommentsAndStrings(rawSource) : "";
 
   const findings = [];
   const rules = [
@@ -323,7 +427,7 @@ export function runEvmSafetyAudit(input) {
       id: "EVM-004",
       severity: "HIGH",
       weight: 20,
-      regex: /\.call\{[^}]*value\s*:[^}]*\}\s*\(/i,
+      regex: /\.call\{[^}]{0,120}value\s*:[^}]{0,120}\}\s*\(/i,
       title: "Low-Level External Value Call (Reentrancy Check Required)",
       detail: "Verify Checks-Effects-Interactions pattern or nonReentrant modifier around external .call{value:...}.",
     },
@@ -359,7 +463,6 @@ export function runEvmSafetyAudit(input) {
     }
   }
 
-  // ABI privilege inspection
   const privilegedAbiNames = /^(mint|burnFrom|setFee|setTax|blacklist|addBlacklist|pause|upgradeTo|transferOwnership|withdrawAll|rug)$/i;
   for (const item of abi) {
     if (item?.type === "function" && typeof item.name === "string" && privilegedAbiNames.test(item.name)) {
@@ -373,19 +476,17 @@ export function runEvmSafetyAudit(input) {
     }
   }
 
-  const riskScore = Math.min(
-    100,
-    findings.reduce((sum, f) => sum + f.weight, 0)
-  );
+  const riskScore = Math.min(100, findings.reduce((sum, f) => sum + f.weight, 0));
   const verdict = riskScore >= 50 ? "HIGH_RISK" : riskScore >= 20 ? "CAUTION" : "PASS";
 
   return {
     tool: "evm-safety-audit",
+    analysisScope: "fast-edge-static-precheck",
     riskScore,
     verdict,
     findingCount: findings.length,
     findings: findings.map(({ weight, ...rest }) => rest),
-    analyzedBytes: source.length,
+    analyzedBytes: rawSource.length,
     analyzedAbiEntries: abi.length,
   };
 }
@@ -393,39 +494,67 @@ export function runEvmSafetyAudit(input) {
 // ============================================================================
 // TOOL 2: Edge Web-to-Markdown + JSON-LD Extractor ($0.005 USDC)
 // ============================================================================
+function isPrivateIpv4Octets(a, b) {
+  if (a === 127 || a === 10 || a === 0) return true;
+  if (a === 169 && b === 254) return true;
+  if (a === 192 && b === 168) return true;
+  if (a === 172 && b >= 16 && b <= 31) return true;
+  if (a === 100 && b >= 64 && b <= 127) return true; // CGNAT 100.64.0.0/10
+  return false;
+}
+
 export function isBlockedHost(hostname) {
-  const h = hostname.toLowerCase().replace(/^\[|\]$/g, "");
+  const h = String(hostname || "").toLowerCase().trim().replace(/^\[|\]$/g, "").replace(/\.$/, "");
+  if (!h) return true;
+
   if (
     h === "localhost" ||
     h === "::1" ||
+    h === "::" ||
     h === "0.0.0.0" ||
     h.endsWith(".local") ||
     h.endsWith(".internal") ||
-    h.endsWith(".localhost")
+    h.endsWith(".localhost") ||
+    h.endsWith(".nip.io") ||
+    h.endsWith(".sslip.io") ||
+    h.endsWith(".xip.io") ||
+    h.endsWith(".localtest.me")
   ) {
     return true;
   }
-  // Block RFC1918, loopback, link-local IPv4 ranges
-  const ipv4 = h.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
-  if (ipv4) {
-    const [a, b] = [Number(ipv4[1]), Number(ipv4[2])];
-    if (a === 127 || a === 10 || a === 0) return true;
-    if (a === 169 && b === 254) return true;
-    if (a === 192 && b === 168) return true;
-    if (a === 172 && b >= 16 && b <= 31) return true;
+
+  // Block bare decimal or hex integer IP tricks (e.g., 2852039166, 0x7f000001)
+  if (/^\d+$/.test(h) || /^0x[0-9a-f]+$/i.test(h)) return true;
+
+  // Block IPv6 private / link-local / IPv4-mapped ranges
+  if (h.includes(":")) {
+    if (h.startsWith("::ffff:") || h.startsWith("fe80:") || h.startsWith("fc") || h.startsWith("fd") || h === "::1") {
+      return true;
+    }
+    return true; // Conservative: disallow raw IPv6 literals on Edge fetcher
   }
+
+  // Block dotted-quad IPv4 (including octal/hex octet attempts like 0251.0376.0376.0376)
+  const parts = h.split(".");
+  if (parts.length === 4 && parts.every((p) => /^(0x[0-9a-f]+|0[0-7]*|\d+)$/i.test(p))) {
+    const nums = parts.map((p) => (p.startsWith("0x") ? parseInt(p, 16) : p.startsWith("0") && p.length > 1 ? parseInt(p, 8) : parseInt(p, 10)));
+    if (nums.some((n) => Number.isNaN(n) || n < 0 || n > 255)) return true;
+    if (isPrivateIpv4Octets(nums[0], nums[1])) return true;
+  }
+
   return false;
 }
 
 export function htmlToCleanMarkdown(html) {
-  const titleMatch = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+  const bounded = html.length > MAX_HTML_BYTES ? html.slice(0, MAX_HTML_BYTES) : html;
+  const titleMatch = bounded.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
   const title = titleMatch ? titleMatch[1].replace(/\s+/g, " ").trim() : "";
 
-  const descMatch = html.match(/<meta[^>]+name=["']description["'][^>]+content=["']([^"']+)["']/i);
+  const descMatch = bounded.match(/<meta[^>]+name=["']description["'][^>]+content=["']([^"']+)["']/i);
   const description = descMatch ? descMatch[1].trim() : "";
 
   const jsonLd = [];
-  for (const m of html.matchAll(/<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)) {
+  for (const m of bounded.matchAll(/<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)) {
     try {
       jsonLd.push(JSON.parse(m[1].trim()));
     } catch {
@@ -433,7 +562,7 @@ export function htmlToCleanMarkdown(html) {
     }
   }
 
-  let md = html
+  let md = bounded
     .replace(/<script[\s\S]*?<\/script>/gi, " ")
     .replace(/<style[\s\S]*?<\/style>/gi, " ")
     .replace(/<noscript[\s\S]*?<\/noscript>/gi, " ")
@@ -460,40 +589,96 @@ export function htmlToCleanMarkdown(html) {
   return { tool: "web-to-markdown", title, description, wordCount, jsonLd, markdown: md };
 }
 
+async function readBoundedText(response, maxBytes) {
+  const cl = Number(response.headers.get("content-length") || 0);
+  if (cl > maxBytes) {
+    throw new Error(`Upstream body exceeds ${maxBytes} byte limit.`);
+  }
+  if (!response.body) {
+    const txt = await response.text();
+    if (txt.length > maxBytes) throw new Error(`Upstream body exceeds ${maxBytes} byte limit.`);
+    return txt;
+  }
+  const reader = response.body.getReader();
+  const chunks = [];
+  let total = 0;
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > maxBytes) {
+      await reader.cancel();
+      throw new Error(`Upstream body exceeded ${maxBytes} byte cap.`);
+    }
+    chunks.push(value);
+  }
+  const merged = new Uint8Array(total);
+  let offset = 0;
+  for (const c of chunks) {
+    merged.set(c, offset);
+    offset += c.byteLength;
+  }
+  return new TextDecoder().decode(merged);
+}
+
 async function runWebToMarkdown(input) {
   if (typeof input?.html === "string" && input.html.trim()) {
+    if (input.html.length > MAX_HTML_BYTES) {
+      return { error: `HTML input exceeds ${MAX_HTML_BYTES} byte cap.` };
+    }
     return htmlToCleanMarkdown(input.html);
   }
   if (typeof input?.url !== "string" || !input.url.trim()) {
     return { error: "Provide `url` (public HTTPS URL) or `html` string." };
   }
 
-  let parsed;
+  let currentUrl;
   try {
-    parsed = new URL(input.url);
+    currentUrl = new URL(input.url);
   } catch {
     return { error: "Invalid URL format." };
   }
-  if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
-    return { error: "Only http:// and https:// URLs are supported." };
-  }
-  if (isBlockedHost(parsed.hostname)) {
-    return { error: "SSRF protection blocked private/internal host." };
-  }
 
-  const res = await fetch(parsed.toString(), {
-    headers: { "User-Agent": "NexusProtocol-EdgeExtractor/1.0 (+https://github.com/xity4uu-a11y/nexus-protocol)" },
-    redirect: "follow",
-  });
-  if (!res.ok) {
-    return { error: `Upstream returned HTTP ${res.status}` };
+  for (let hop = 0; hop <= MAX_REDIRECT_HOPS; hop++) {
+    if (currentUrl.protocol !== "https:" && currentUrl.protocol !== "http:") {
+      return { error: "Only http:// and https:// URLs are supported." };
+    }
+    if (isBlockedHost(currentUrl.hostname)) {
+      return { error: "SSRF protection blocked private, internal, or obfuscated host." };
+    }
+
+    const res = await fetch(currentUrl.toString(), {
+      headers: { "User-Agent": "NexusProtocol-EdgeExtractor/1.1 (+https://github.com/xity4uu-a11y/nexus-protocol)" },
+      redirect: "manual",
+    });
+
+    if (res.status >= 300 && res.status < 400) {
+      const loc = res.headers.get("location");
+      if (!loc) return { error: `Upstream redirect HTTP ${res.status} missing Location header.` };
+      if (hop === MAX_REDIRECT_HOPS) return { error: "Exceeded maximum redirect hops (3)." };
+      try {
+        currentUrl = new URL(loc, currentUrl);
+      } catch {
+        return { error: "Malformed redirect Location URL." };
+      }
+      continue;
+    }
+
+    if (!res.ok) {
+      return { error: `Upstream returned HTTP ${res.status}` };
+    }
+    try {
+      const html = await readBoundedText(res, MAX_HTML_BYTES);
+      return { sourceUrl: currentUrl.toString(), ...htmlToCleanMarkdown(html) };
+    } catch (err) {
+      return { error: err.message };
+    }
   }
-  const html = await res.text();
-  return { sourceUrl: parsed.toString(), ...htmlToCleanMarkdown(html) };
+  return { error: "Redirect resolution failed." };
 }
 
 // ============================================================================
-// TOOL 3: Deterministic TrustRank-402 Reputation & Sybil Scorer ($0.002 USDC)
+// TOOL 3: Canonical TrustRank-402 Formula (100% Unified with nexus-agent-mcp)
 // ============================================================================
 export function runTrustRankScore(input) {
   const completedJobs = Math.max(0, Number(input?.completedJobs ?? 0));
@@ -503,14 +688,12 @@ export function runTrustRankScore(input) {
   const peerCitations = Math.max(0, Number(input?.peerCitations ?? 0));
   const sybilFlags = Math.max(0, Number(input?.sybilFlags ?? 0));
 
-  // Bayesian smoothed reliability (alpha = 10 prior, 4x dispute penalty)
   const alpha = 10;
   const bayesianRep = (completedJobs + alpha * 0.65) / (completedJobs + disputes * 4 + alpha);
   const volumeNorm = Math.min(1, Math.log10(settledVolumeUsd + 1) / 4);
   const citationNorm = Math.min(1, Math.log10(peerCitations + 1) / 2.5);
   const cleanliness = Math.max(0, 1 - disputes / Math.max(1, completedJobs + 1));
 
-  // 5-factor TrustRank-402 weighted score
   let rawScore =
     verifiedProofRatio * 35 +
     bayesianRep * 25 +
@@ -518,7 +701,6 @@ export function runTrustRankScore(input) {
     citationNorm * 10 +
     cleanliness * 10;
 
-  // -95% Sybil bot penalty if flagged
   const sybilPenalized = sybilFlags > 0;
   if (sybilPenalized) rawScore *= 0.05;
 
@@ -533,6 +715,7 @@ export function runTrustRankScore(input) {
 
   return {
     tool: "trustrank-score",
+    attestationMode: "stateless-formula-calculator",
     trustRank402Score: score,
     tier,
     sybilPenalized,
@@ -561,11 +744,10 @@ export default {
     const network = env?.X402_NETWORK || DEFAULT_NETWORK;
     const asset = env?.X402_ASSET || BASE_USDC;
 
-    // FREE Discovery Routes
     if (request.method === "GET" && path === "/") {
       return jsonResponse({
-        name: "Nexus Protocol — x402 Edge AI Agent Micro-Tools",
-        tagline: "The SWIFT Network for AI Agents",
+        name: "Nexus Protocol — x402 Edge AI Agent Micro-Tools (v1.1 Hardened)",
+        tagline: "Portable Agent Identity, AegisGate Spend Caps & HTTP 402 Clearing",
         discovery: {
           x402: `${url.origin}/.well-known/x402.json`,
           agentCard: `${url.origin}/.well-known/agent-card.json`,
@@ -584,10 +766,11 @@ export default {
     if (request.method === "GET" && path === "/health") {
       return jsonResponse({
         status: "ok",
+        version: "1.1.0",
         runtime: "cloudflare-workers-edge",
         x402Configured: Boolean(env?.PAY_TO_ADDRESS),
+        globalReplayKvBound: Boolean(env?.NONCE_KV),
         network,
-        settledNoncesInIsolate: SETTLED_NONCES.size,
       });
     }
 
@@ -612,22 +795,30 @@ export default {
       return jsonResponse({
         protocolVersion: "1.0.0",
         name: "Nexus Protocol Edge Micro-Tools Agent",
-        description: "Pay-per-call HTTP 402 / x402 micro-tools for autonomous AI agents (EVM Safety Audit, Web-to-Markdown, TrustRank-402).",
+        description: "Pay-per-call HTTP 402 / x402 micro-tools + portable Ed25519 identity & AegisGate MCP ecosystem.",
         url: url.origin,
-        version: "1.0.0",
-        skills: Object.entries(PAID_TOOLS).map(([toolPath, meta]) => ({
-          id: meta.id,
-          name: meta.id,
-          description: `${meta.description} (${meta.priceUsd} USDC via HTTP 402 at POST ${toolPath})`,
-          tags: ["x402", "http-402", "nexus-protocol"],
-        })),
+        version: "1.1.0",
+        skills: [
+          {
+            id: "nexus_agent_identity",
+            name: "Portable Ed25519 Agent Identity (FREE via nexus-agent-mcp)",
+            description: "Persistent cross-framework Ed25519 DID + peer receipt attestation (`npx -y nexus-agent-mcp`).",
+            tags: ["identity", "did", "ed25519", "mcp", "free"],
+          },
+          ...Object.entries(PAID_TOOLS).map(([toolPath, meta]) => ({
+            id: meta.id,
+            name: meta.id,
+            description: `${meta.description} (${meta.priceUsd} USDC via HTTP 402 at POST ${toolPath})`,
+            tags: ["x402", "http-402", "nexus-protocol"],
+          })),
+        ],
       });
     }
 
     if (request.method === "GET" && path === "/openapi.json") {
       return jsonResponse({
         openapi: "3.1.0",
-        info: { title: "Nexus x402 Edge Agent Micro-Tools", version: "1.0.0" },
+        info: { title: "Nexus x402 Edge Agent Micro-Tools", version: "1.1.0" },
         servers: [{ url: url.origin }],
         paths: Object.fromEntries(
           Object.entries(PAID_TOOLS).map(([toolPath, meta]) => [
@@ -648,7 +839,6 @@ export default {
       });
     }
 
-    // PAID HTTP 402 Tool Routes
     const toolMeta = PAID_TOOLS[path];
     if (toolMeta) {
       if (request.method !== "POST") {
@@ -663,7 +853,7 @@ export default {
       }
 
       const payment = nexusHeader
-        ? await verifyNexusVoucherHeader(nexusHeader, path, toolMeta.amountMicroUsdc)
+        ? await verifyNexusVoucherHeader(nexusHeader, path, toolMeta.amountMicroUsdc, env)
         : await verifyX402PaymentHeader(xPaymentHeader, path, toolMeta, env);
 
       if (!payment.ok) {
