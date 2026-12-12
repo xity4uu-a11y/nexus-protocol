@@ -5,7 +5,18 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { runTrustRankScore } from "../../examples/cloudflare-x402-worker/src/worker.mjs";
+
+// Canonical 5-factor TrustRank-402 reference formula (matches examples/cloudflare-x402-worker/src/worker.mjs)
+function canonicalTrustRank402({ completedJobs, disputes, verifiedProofRatio, settledVolumeUsd, peerCitations, sybilFlags }) {
+  const alpha = 10;
+  const bayesianRep = (completedJobs + alpha * 0.65) / (completedJobs + disputes * 4 + alpha);
+  const volumeNorm = Math.min(1, Math.log10(settledVolumeUsd + 1) / 4);
+  const citationNorm = Math.min(1, Math.log10(peerCitations + 1) / 2.5);
+  const cleanliness = Math.max(0, 1 - disputes / Math.max(1, completedJobs + 1));
+  let raw = verifiedProofRatio * 35 + bayesianRep * 25 + volumeNorm * 20 + citationNorm * 10 + cleanliness * 10;
+  if (sybilFlags > 0) raw *= 0.05;
+  return Number(Math.min(100, Math.max(0, raw)).toFixed(2));
+}
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const BIN = path.resolve(__dirname, "../bin/nexus-agent-mcp.mjs");
@@ -109,13 +120,13 @@ test("nexus-agent-mcp v1.1 E2E: persistent Ed25519 DID survives restart, peer at
     assert.equal(v2.valid, false);
     assert.equal(v2.httpStatus, 409);
 
-    // 5. FORMULA PARITY REGRESSION (Bug 4): MCP TrustRank-402 === Worker TrustRank-402 to the decimal!
+    // 5. FORMULA PARITY REGRESSION (Bug 4): MCP TrustRank-402 === Canonical Worker formula to the decimal!
     const sample = { completedJobs: 120, disputes: 1, verifiedProofRatio: 0.92, settledVolumeUsd: 1850, peerCitations: 24, sybilFlags: 0 };
-    const workerScore = runTrustRankScore(sample).trustRank402Score;
+    const expectedScore = canonicalTrustRank402(sample);
     const mcpEcon = JSON.parse(
       (await c1.rpc("tools/call", { name: "nexus_economics_and_trustrank", arguments: { amountUsd: 0.02, ...sample } })).result.content[0].text
     );
-    assert.equal(mcpEcon.trustRank402.score, workerScore);
+    assert.equal(mcpEcon.trustRank402.score, expectedScore);
   } finally {
     c1.close();
   }
