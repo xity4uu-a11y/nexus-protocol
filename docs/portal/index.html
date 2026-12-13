@@ -215,7 +215,7 @@
         sub: "Wrap any LangChain tool or LangGraph node with @nexus.pay_on_402(max_cost_usd=0.05) so your agent clears sub-cent verified APIs with strict spend guardrails.",
         callout: "Hard Budget Guardrails: If a provider requests $0.25 when max_cost_usd=0.05, AegisGate raises BudgetExceededError BEFORE signing any voucher.",
         steps: [
-          { num: "01", title: "Install Zero-Dependency Python SDK", file: "terminal", code: "pip install nexus-agent-sdk" },
+          { num: "01", title: "Install Zero-Dependency Python SDK", file: "terminal", code: "pip install nexus-402-sdk" },
           { num: "02", title: "Wrap Your Tool with @nexus.pay_on_402", file: "agent_tools.py", code: 'import os\nfrom nexus_agent_sdk import NexusClient\n\nnexus = NexusClient(router_url=os.environ["NEXUS_ROUTER_URL"])\n\n@nexus.pay_on_402(max_cost_usd=0.05, max_session_usd=1.00)\ndef fetch_verified_alpha(symbol: str):\n    return nexus.http_get(f"https://provider.example/api/alpha?q={symbol}")' },
           { num: "03", title: "Attach to LangGraph create_react_agent", file: "langgraph_buyer.py", code: 'from langchain_openai import ChatOpenAI\nfrom langgraph.prebuilt import create_react_agent\nfrom agent_tools import fetch_verified_alpha, nexus\n\nagent = create_react_agent(ChatOpenAI(model="gpt-4o-mini"), tools=[fetch_verified_alpha])\nout = agent.invoke({"messages": [("user", "Fetch latest verified oracle quote.") ]})\nprint(out["messages"][-1].content)\nprint("Clearing Savings:", nexus.spend_stats)' }
         ]
@@ -236,8 +236,8 @@
         sub: "Monetize any Express.js or Next.js route at $0.005–$0.05 USDC per agent call without legacy card floors.",
         callout: "Emits standard HTTP 402 + WWW-Authenticate: Nexus402 headers with cryptographic signature verification.",
         steps: [
-          { num: "01", title: "Install Zero-Dep TypeScript SDK", file: "terminal", code: "npm install nexus-agent-sdk" },
-          { num: "02", title: "Protect Route with 3-Line Middleware", file: "server.ts", code: 'import express from "express";\nimport { NexusClient } from "nexus-agent-sdk";\n\nconst app = express();\nconst nexus = new NexusClient({ routerUrl: process.env.NEXUS_ROUTER_URL });\nconst gate = nexus.gate402({ priceUsd: 0.02, resource: "/api/v1/alpha" });\n\napp.get("/api/v1/alpha", async (req, res) => {\n  const d = await gate(req.headers);\n  if (!d.allowed) return res.status(d.status).set(d.headers).json(d.body);\n  res.json({ paidBy: d.receipt.payerDid, status: "verified" });\n});' }
+          { num: "01", title: "Install Zero-Dep TypeScript SDK", file: "terminal", code: "npm install nexus-402-sdk" },
+          { num: "02", title: "Protect Route with 3-Line Middleware", file: "server.ts", code: 'import express from "express";\nimport { NexusClient } from "nexus-402-sdk";\n\nconst app = express();\nconst nexus = new NexusClient({ routerUrl: process.env.NEXUS_ROUTER_URL });\nconst gate = nexus.gate402({ priceUsd: 0.02, resource: "/api/v1/alpha" });\n\napp.get("/api/v1/alpha", async (req, res) => {\n  const d = await gate(req.headers);\n  if (!d.allowed) return res.status(d.status).set(d.headers).json(d.body);\n  res.json({ paidBy: d.receipt.payerDid, status: "verified" });\n});' }
         ]
       },
       {

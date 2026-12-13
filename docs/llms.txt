@@ -18,8 +18,8 @@
 
 ## Installable Agent Packages (Zero Mandatory Dependencies)
 - MCP Server (Claude / Cursor / Windsurf / OpenClaw): `npx -y nexus-agent-mcp` (`mcp/`)
-- TypeScript SDK: `npm install nexus-agent-sdk` (`sdk/typescript/`)
-- Python SDK (LangGraph / CrewAI / AutoGen): `sdk/python/`
+- TypeScript SDK: `nexus-402-sdk` (`sdk/typescript/`, verified available on npm)
+- Python SDK (LangGraph / CrewAI / AutoGen): `nexus-402-sdk` (`sdk/python/`, verified available on PyPI)
 - Free Cloudflare Workers x402 Micro-Tools Starter: `examples/cloudflare-x402-worker/`
 - Obscura Headless Browser + HTTP 402 Bridge: `examples/obscura-http402/`
 - OpenClaw / Agent Skill Manifest: `skills/nexus-402-pay/SKILL.md`

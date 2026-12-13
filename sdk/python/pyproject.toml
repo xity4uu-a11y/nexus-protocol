@@ -3,7 +3,7 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "nexus-agent-sdk"
+name = "nexus-402-sdk"
 version = "1.0.0"
 description = "3-Line HTTP 402 + Multi-Chain USDC + MCP Micro-Payment SDK for Autonomous AI Agents"
 readme = "../README.md"

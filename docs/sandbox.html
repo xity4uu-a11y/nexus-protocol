@@ -791,7 +791,7 @@
         </div>
         <div class="code-foot">
           <span>Zero backend exposure &middot; Client-side simulation</span>
-          <span class="mono" style="color:#F2D492;" id="install-cmd">pip install nexus-agent-sdk</span>
+          <span class="mono" style="color:#F2D492;" id="install-cmd">pip install nexus-402-sdk</span>
         </div>
       </div>
     </div>
@@ -924,7 +924,7 @@ def sell_oracle_data(query: str, nexus_receipt=None):
       }
 
       return `// 1. BUYER AGENT (TypeScript / Node 20+)
-import { NexusClient } from "nexus-agent-sdk";
+import { NexusClient } from "nexus-402-sdk";
 
 const buyer = new NexusClient({
   routerUrl: process.env.NEXUS_ROUTER_URL,
@@ -952,7 +952,7 @@ const gate = seller.gate402({
       el.textContent = code;
       if (window.Prism && window.Prism.highlightElement) window.Prism.highlightElement(el);
       document.getElementById("install-cmd").textContent =
-        activeLang === "python" ? "pip install nexus-agent-sdk" : "npm install nexus-agent-sdk";
+        activeLang === "python" ? "pip install nexus-402-sdk" : "npm install nexus-402-sdk";
     }
 
     function setLang(lang) {
@@ -999,7 +999,7 @@ const gate = seller.gate402({
       document.getElementById("exec-banner").textContent = `Executing: GET ${endpoint}?q=${query} -> HTTP 402 Challenge`;
 
       logBuyer("c-cyan", `> GET ${endpoint}?q=${query}`);
-      logBuyer("c-muted", `  headers: { "User-Agent": "nexus-agent-sdk/1.0" }`);
+      logBuyer("c-muted", `  headers: { "User-Agent": "nexus-402-sdk/1.0" }`);
       await sleep(340);
 
       logSeller("c-amber", `< Incoming GET ${endpoint}?q=${query} (no X-Nexus-402-Voucher)`);

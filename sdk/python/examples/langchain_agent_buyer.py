@@ -1,5 +1,5 @@
 """
-Working Example: How a LangChain Agent Uses `nexus-agent-sdk` to Buy Data from Another Agent via HTTP 402.
+Working Example: How a LangChain Agent Uses `nexus-402-sdk` to Buy Data from Another Agent via HTTP 402.
 
 - Seller Agent ("OracleAgent"): Exposes a paid HTTP endpoint ($0.02 USDC/call) verified via Nexus MCP / Router.
 - Buyer Agent ("LangChain Research Agent"): Wraps its data-fetching tool with `@nexus.pay_on_402(max_cost_usd=0.05)`

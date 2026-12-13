@@ -4,7 +4,7 @@ NEXUS-A2A-402-VOUCHER-V1 canonical signing — byte-for-byte identical to
 private-clearinghouse-router & verify.ts.
 
 Uses `cryptography` when available and falls back seamlessly to pure-Python
-RFC 8032 Ed25519 so `nexus-agent-sdk` works with ZERO mandatory dependencies.
+RFC 8032 Ed25519 so `nexus-402-sdk` works with ZERO mandatory dependencies.
 """
 
 from __future__ import annotations

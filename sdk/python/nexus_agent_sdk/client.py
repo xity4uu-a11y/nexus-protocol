@@ -175,7 +175,7 @@ class NexusClient:
         headers: dict[str, str] | None = None,
         json_body: dict[str, Any] | None = None,
     ) -> HttpResponse:
-        merged_headers: dict[str, str] = {"User-Agent": "nexus-agent-sdk-python/1.0"}
+        merged_headers: dict[str, str] = {"User-Agent": "nexus-402-sdk-python/1.0"}
         ctx_headers = _active_payment_headers.get()
         if ctx_headers:
             merged_headers.update(ctx_headers)
