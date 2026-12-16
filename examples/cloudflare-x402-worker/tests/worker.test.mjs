@@ -132,3 +132,38 @@ test("Unpaid POST returns HTTP 402 & /.well-known/x402.json exposes Bazaar manif
   );
   assert.equal(unpaid.status, 402);
 });
+
+test("SECURITY REGRESSION (Pillar 3): oversized payload returns HTTP 413 & per-IP flood returns HTTP 429", async () => {
+  const bigRes = await worker.fetch(
+    new Request("https://nexus.workers.dev/v1/tools/evm-safety-audit", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Content-Length": "999999", "CF-Connecting-IP": "198.51.100.10" },
+      body: "{}",
+    }),
+    { PAY_TO_ADDRESS: TEST_PAY_TO }
+  );
+  assert.equal(bigRes.status, 413);
+
+  const envTight = { PAY_TO_ADDRESS: TEST_PAY_TO, RATE_LIMIT_PER_MIN: "2" };
+  for (let i = 0; i < 2; i++) {
+    const ok = await worker.fetch(
+      new Request("https://nexus.workers.dev/v1/tools/evm-safety-audit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "CF-Connecting-IP": "198.51.100.99" },
+        body: JSON.stringify({ source: "contract A {}" }),
+      }),
+      envTight
+    );
+    assert.equal(ok.status, 402);
+  }
+  const throttled = await worker.fetch(
+    new Request("https://nexus.workers.dev/v1/tools/evm-safety-audit", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "CF-Connecting-IP": "198.51.100.99" },
+      body: JSON.stringify({ source: "contract A {}" }),
+    }),
+    envTight
+  );
+  assert.equal(throttled.status, 429);
+  assert.ok(throttled.headers.get("Retry-After"));
+});

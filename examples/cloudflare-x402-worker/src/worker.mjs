@@ -21,10 +21,28 @@ const PROTOCOL_ID = "nexus-a2a-402/v1";
 const MAX_NONCE_CACHE = 10_000;
 const MAX_HTML_BYTES = 1_048_576; // 1 MB cap (prevents 128 MB isolate OOM)
 const MAX_SOURCE_BYTES = 200_000; // 200 KB cap (prevents regex CPU exhaustion)
+const MAX_REQUEST_BODY_BYTES = 262_144; // 256 KB max JSON request body (HTTP 413)
 const MAX_REDIRECT_HOPS = 3;
+const RATE_LIMIT_WINDOW_MS = 60_000;
+const RATE_LIMIT_MAX_REQ = 60;
 
 // TTL-aware fallback nonce map: nonce -> expiresAtEpochSec (use env.NONCE_KV for cross-isolate global lock)
 const SETTLED_NONCES = new Map();
+// Per-IP sliding-window rate limiter (mitigates unpaid bot floods)
+const IP_RATE_BUCKETS = new Map();
+
+export function checkRateLimit(clientIp, maxPerMin = RATE_LIMIT_MAX_REQ, nowMs = Date.now()) {
+  const key = String(clientIp || "unknown").slice(0, 64);
+  if (IP_RATE_BUCKETS.size > 5_000) IP_RATE_BUCKETS.clear();
+  const prev = (IP_RATE_BUCKETS.get(key) || []).filter((ts) => nowMs - ts < RATE_LIMIT_WINDOW_MS);
+  if (prev.length >= maxPerMin) {
+    IP_RATE_BUCKETS.set(key, prev);
+    return { allowed: false, retryAfterSec: Math.max(1, Math.ceil((RATE_LIMIT_WINDOW_MS - (nowMs - prev[0])) / 1000)) };
+  }
+  prev.push(nowMs);
+  IP_RATE_BUCKETS.set(key, prev);
+  return { allowed: true, remaining: maxPerMin - prev.length };
+}
 
 export const PAID_TOOLS = {
   "/v1/tools/evm-safety-audit": {
@@ -845,6 +863,27 @@ export default {
         return jsonResponse({ error: `Use POST ${path} with JSON body.` }, 405);
       }
 
+      // Per-IP rate limit (Pillar 3 abuse defense)
+      const clientIp =
+        request.headers.get("CF-Connecting-IP") ||
+        request.headers.get("X-Forwarded-For")?.split(",")[0]?.trim() ||
+        "local";
+      const rateLimitMax = Number(env?.RATE_LIMIT_PER_MIN || RATE_LIMIT_MAX_REQ);
+      const rl = checkRateLimit(clientIp, rateLimitMax);
+      if (!rl.allowed) {
+        return jsonResponse(
+          { error: "Rate limit exceeded. Slow down and retry shortly." },
+          429,
+          { "Retry-After": String(rl.retryAfterSec) }
+        );
+      }
+
+      // Request body size guard before parsing JSON (prevents memory DoS)
+      const contentLength = Number(request.headers.get("content-length") || 0);
+      if (contentLength > MAX_REQUEST_BODY_BYTES) {
+        return jsonResponse({ error: `Request body exceeds ${MAX_REQUEST_BODY_BYTES} byte limit.` }, 413);
+      }
+
       const nexusHeader = request.headers.get("X-Nexus-402-Voucher");
       const xPaymentHeader = request.headers.get("X-PAYMENT");
 
@@ -862,29 +901,38 @@ export default {
 
       let body = {};
       try {
-        body = await request.json();
+        const rawText = await request.text();
+        if (rawText.length > MAX_REQUEST_BODY_BYTES) {
+          return jsonResponse({ error: `Request body exceeds ${MAX_REQUEST_BODY_BYTES} byte limit.` }, 413);
+        }
+        body = rawText.trim() ? JSON.parse(rawText) : {};
       } catch {
         return jsonResponse({ error: "Invalid JSON request body." }, 400);
       }
 
-      let result;
-      if (path === "/v1/tools/evm-safety-audit") {
-        result = runEvmSafetyAudit(body);
-      } else if (path === "/v1/tools/web-to-markdown") {
-        result = await runWebToMarkdown(body);
-      } else if (path === "/v1/tools/trustrank-score") {
-        result = runTrustRankScore(body);
-      }
+      try {
+        let result;
+        if (path === "/v1/tools/evm-safety-audit") {
+          result = runEvmSafetyAudit(body);
+        } else if (path === "/v1/tools/web-to-markdown") {
+          result = await runWebToMarkdown(body);
+        } else if (path === "/v1/tools/trustrank-score") {
+          result = runTrustRankScore(body);
+        }
 
-      if (result?.error) {
-        return jsonResponse({ error: result.error, receipt: payment.receipt }, 400);
-      }
+        if (result?.error) {
+          return jsonResponse({ error: result.error, receipt: payment.receipt }, 400);
+        }
 
-      return jsonResponse({
-        ok: true,
-        receipt: payment.receipt,
-        data: result,
-      });
+        return jsonResponse({
+          ok: true,
+          receipt: payment.receipt,
+          data: result,
+        });
+      } catch {
+        // Never leak internal runtime stack traces or host paths to untrusted callers
+        return jsonResponse({ error: "Internal tool execution error." }, 500);
+      }
     }
 
     return jsonResponse({ error: "Not found. Visit GET / or GET /.well-known/x402.json" }, 404);
