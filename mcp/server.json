@@ -2,8 +2,8 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-10-17/server.schema.json",
   "name": "io.github.xity4uu-a11y/nexus-mcp",
   "title": "AegisGate — Spend Caps & Portable Ed25519 Identity for MCP (Nexus Protocol)",
-  "description": "Zero-dependency stdio MCP server giving Claude, Cursor, Windsurf, OpenClaw, and LangGraph agents hard USD spend caps (AegisGate), persistent Ed25519 Agent DID identity, peer execution receipts, and HTTP 402 voucher signing.",
-  "version": "1.1.0",
+  "description": "Zero-dependency stdio MCP server giving Claude, Cursor, Windsurf, OpenClaw, and LangGraph agents hard USD spend caps (AegisGate), persistent Ed25519 Agent DID identity, peer execution receipts, HTTP 402 voucher signing, and 3-tier Governed RSI proposal gates.",
+  "version": "1.2.0",
   "websiteUrl": "https://xity4uu-a11y.github.io/nexus-protocol/",
   "repository": {
     "url": "https://github.com/xity4uu-a11y/nexus-protocol",
@@ -13,7 +13,7 @@
     {
       "registryType": "npm",
       "identifier": "nexus-agent-mcp",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "transport": {
         "type": "stdio"
       },

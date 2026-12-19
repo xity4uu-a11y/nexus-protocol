@@ -22,6 +22,8 @@
     "aegisgate_check_spend",
     "nexus_sign_402_voucher",
     "nexus_verify_402_voucher",
-    "nexus_economics_and_trustrank"
+    "nexus_economics_and_trustrank",
+    "nexus_rsi_propose",
+    "nexus_rsi_gate_status"
   ]
 }

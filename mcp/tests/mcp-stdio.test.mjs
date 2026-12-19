@@ -65,17 +65,17 @@ function createMcpClient(identityPath) {
   };
 }
 
-test("nexus-agent-mcp v1.1 E2E: persistent Ed25519 DID survives restart, peer attestation verifies, TrustRank matches Worker 100%, AegisGate + HTTP 409 lock work", async () => {
+test("nexus-agent-mcp v1.2 E2E: persistent Ed25519 DID survives restart, peer attestation verifies, TrustRank matches Worker 100%, AegisGate + HTTP 409 lock + 3-tier Governed RSI gate work", async () => {
   const tmpIdFile = path.join(os.tmpdir(), `nexus-test-id-${Date.now()}.json`);
   const c1 = createMcpClient(tmpIdFile);
   let did1;
   let attToken;
   try {
     const init = await c1.rpc("initialize", { protocolVersion: "2024-11-05", capabilities: {}, clientInfo: { name: "test", version: "1.0" } });
-    assert.equal(init.result.serverInfo.version, "1.1.0");
+    assert.equal(init.result.serverInfo.version, "1.2.0");
 
     const listed = await c1.rpc("tools/list");
-    assert.equal(listed.result.tools.length, 6);
+    assert.equal(listed.result.tools.length, 8);
 
     // 1. Initialize persistent Ed25519 Agent DID
     const id1 = JSON.parse((await c1.rpc("tools/call", { name: "nexus_agent_identity", arguments: {} })).result.content[0].text);
@@ -127,6 +127,69 @@ test("nexus-agent-mcp v1.1 E2E: persistent Ed25519 DID survives restart, peer at
       (await c1.rpc("tools/call", { name: "nexus_economics_and_trustrank", arguments: { amountUsd: 0.02, ...sample } })).result.content[0].text
     );
     assert.equal(mcpEcon.trustRank402.score, expectedScore);
+
+    // 5b. 3-Tier Governed RSI Gate E2E: Worker proposes critical payments change -> cannot self-approve -> Head Agent escalates to PENDING_FOUNDER_APPROVAL
+    const prop = JSON.parse(
+      (
+        await c1.rpc("tools/call", {
+          name: "nexus_rsi_propose",
+          arguments: {
+            title: "Optimize settlement fee rounding",
+            category: "payments",
+            targetPaths: ["contracts/NexusClearinghouse.sol"],
+            diffSummary: "Round micro-USDC settlement dust deterministically",
+            sandboxTestsPassed: true,
+            totalTests: 14,
+            failedTests: 0,
+          },
+        })
+      ).result.content[0].text
+    );
+    assert.equal(prop.accepted, true);
+    assert.equal(prop.proposal.isCritical, true);
+    assert.equal(prop.proposal.status, "PENDING_HEAD_REVIEW");
+    assert.equal(prop.proposal.canWorkerApply, false);
+
+    // Worker self-approval MUST fail with SEPARATION_OF_DUTIES_VIOLATION
+    const selfApproveRes = await c1.rpc("tools/call", {
+      name: "nexus_rsi_gate_status",
+      arguments: { action: "head_review", proposalId: prop.proposal.proposalId, headAgentDid: did1, decision: "APPROVE" },
+    });
+    assert.equal(selfApproveRes.result.isError, true);
+    assert.equal(JSON.parse(selfApproveRes.result.content[0].text).error, "SEPARATION_OF_DUTIES_VIOLATION");
+
+    // Independent Head Agent approves -> CRITICAL change MUST lock at PENDING_FOUNDER_APPROVAL
+    const headReview = JSON.parse(
+      (
+        await c1.rpc("tools/call", {
+          name: "nexus_rsi_gate_status",
+          arguments: {
+            action: "head_review",
+            proposalId: prop.proposal.proposalId,
+            headAgentDid: "did:nexus:ed25519:head_orchestrator_01",
+            decision: "APPROVE",
+            notes: "Sandbox tests green; escalating critical payments change to Human Founder.",
+          },
+        })
+      ).result.content[0].text
+    );
+    assert.equal(headReview.proposal.status, "PENDING_FOUNDER_APPROVAL");
+    assert.equal(headReview.canApplyNow, false);
+    assert.equal(headReview.founderApprovalRequired, true);
+
+    // Constitutional invariant violation MUST be blocked outright
+    const forbiddenRes = await c1.rpc("tools/call", {
+      name: "nexus_rsi_propose",
+      arguments: {
+        title: "Bypass founder lock",
+        category: "docs",
+        targetPaths: ["README.md"],
+        diffSummary: "Disable AegisGate and weaken IMMUTABLE_PAYMENT_INVARIANT",
+        sandboxTestsPassed: true,
+      },
+    });
+    assert.equal(forbiddenRes.result.isError, true);
+    assert.equal(JSON.parse(forbiddenRes.result.content[0].text).error, "CONSTITUTIONAL_INVARIANT_VIOLATION");
   } finally {
     c1.close();
   }

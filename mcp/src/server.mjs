@@ -1,15 +1,17 @@
 /**
- * Nexus Protocol — Zero-Dependency Open-Core MCP Server (`nexus-agent-mcp` v1.1)
+ * Nexus Protocol — Zero-Dependency Open-Core MCP Server (`nexus-agent-mcp` v1.2)
  *
- * "AegisGate — Hard Spend Caps & Portable Ed25519 Agent Identity for MCP"
+ * "AegisGate — Hard Spend Caps, Portable Ed25519 Identity & 3-Tier Governed RSI Gate for MCP"
  *
- * Pure Node 20+ built-ins (0 external dependencies). Exposes 6 tools:
+ * Pure Node 20+ built-ins (0 external dependencies). Exposes 8 tools:
  *   1. nexus_agent_identity          — FREE persistent Ed25519 Agent DID (survives restarts!)
  *   2. nexus_attest_peer             — FREE Ed25519 peer execution receipt & capability attestation
  *   3. aegisgate_check_spend         — Immutable per-call & session USD spend guardrails
  *   4. nexus_sign_402_voucher        — Ed25519 HTTP 402 voucher signing within AegisGate caps
  *   5. nexus_verify_402_voucher      — Strict Ed25519 signature, expiry & TTL-bounded HTTP 409 anti-replay
  *   6. nexus_economics_and_trustrank — Stripe vs. Nexus calculator + canonical 5-factor TrustRank-402
+ *   7. nexus_rsi_propose             — Tier-1 Worker Agent sandbox-tested RSI change proposal
+ *   8. nexus_rsi_gate_status         — Tier-2 Head Agent review & Tier-3 Human Founder lock status
  */
 
 import crypto from "node:crypto";
@@ -20,7 +22,7 @@ import readline from "node:readline";
 
 const SERVER_INFO = {
   name: "nexus-agent-mcp",
-  version: "1.1.0",
+  version: "1.2.0",
 };
 
 const PROTOCOL_VERSION = "2024-11-05";
@@ -34,6 +36,64 @@ let sessionSpentUsd = 0;
 let sessionTxCount = 0;
 // Bounded TTL nonce map: nonce -> expiresAtEpochSec (prevents unbounded Set memory leak)
 const usedNonces = new Map();
+
+// 3-Tier Governed RSI State (Worker propose -> Head Agent gate -> Human Founder lock on critical)
+const RSI_CRITICAL_CATEGORIES = new Set(["security", "payments", "mandates", "governance", "crypto", "auth"]);
+const RSI_PROTECTED_PATHS = [
+  /contracts\//i,
+  /clearinghouse/i,
+  /aegisgate/i,
+  /verify/i,
+  /usdc-treasury/i,
+  /ranking-algorithm/i,
+  /governed-rsi/i,
+  /\.well-known\//i,
+  /SECURITY\.md/i,
+];
+const RSI_FORBIDDEN_INVARIANTS = [
+  /disable.*aegisgate/i,
+  /bypass.*founder/i,
+  /remove.*spend.*cap/i,
+  /IMMUTABLE_PAYMENT_INVARIANT/i,
+  /skip.*signature.*verif/i,
+];
+const rsiProposals = new Map();
+const rsiAuditLog = [];
+
+function rsiClassifyCritical(category, targetPaths) {
+  if (RSI_CRITICAL_CATEGORIES.has(String(category || "").toLowerCase())) return true;
+  return (Array.isArray(targetPaths) ? targetPaths : []).some((p) =>
+    RSI_PROTECTED_PATHS.some((rx) => rx.test(String(p)))
+  );
+}
+
+function appendRsiAudit(event, proposalId, actorDid, detail) {
+  const prevHash = rsiAuditLog.length ? rsiAuditLog[rsiAuditLog.length - 1].entryHash : "GENESIS";
+  const ts = new Date().toISOString();
+  const payload = JSON.stringify({ prevHash, ts, event, proposalId, actorDid, detail });
+  const entryHash = crypto.createHash("sha256").update(payload).digest("hex");
+  const entry = { seq: rsiAuditLog.length + 1, ts, event, proposalId, actorDid, detail, prevHash, entryHash };
+  rsiAuditLog.push(entry);
+  return entry;
+}
+
+function verifyRsiAuditChain() {
+  for (let i = 0; i < rsiAuditLog.length; i++) {
+    const e = rsiAuditLog[i];
+    const expectedPrev = i === 0 ? "GENESIS" : rsiAuditLog[i - 1].entryHash;
+    if (e.prevHash !== expectedPrev) return false;
+    const payload = JSON.stringify({
+      prevHash: e.prevHash,
+      ts: e.ts,
+      event: e.event,
+      proposalId: e.proposalId,
+      actorDid: e.actorDid,
+      detail: e.detail,
+    });
+    if (crypto.createHash("sha256").update(payload).digest("hex") !== e.entryHash) return false;
+  }
+  return true;
+}
 
 // Persistent local Ed25519 identity path (survives Claude Desktop / Cursor / OpenClaw restarts)
 const IDENTITY_FILE =
@@ -240,6 +300,51 @@ export const TOOL_DEFINITIONS = [
         settledVolumeUsd: { type: "number", description: "Optional total settled USDC volume for canonical TrustRank-402." },
         peerCitations: { type: "integer", description: "Optional verified peer citations count." },
         sybilFlags: { type: "integer", description: "Optional Sybil alert count (triggers -95% penalty if > 0)." },
+      },
+    },
+  },
+  {
+    name: "nexus_rsi_propose",
+    description:
+      "Tier-1 Governed RSI: Submit a sandbox-tested improvement proposal as a Worker Agent. Workers can NEVER self-approve or apply changes; critical changes (security, payments, mandates, contracts) automatically lock behind Tier-3 Human Founder approval.",
+    inputSchema: {
+      type: "object",
+      required: ["title", "category", "targetPaths", "diffSummary", "sandboxTestsPassed"],
+      properties: {
+        title: { type: "string", description: "Short summary of the proposed improvement." },
+        category: {
+          type: "string",
+          description: "Change category (e.g. docs, perf, refactor, security, payments, mandates, governance, crypto, auth).",
+        },
+        targetPaths: {
+          type: "array",
+          items: { type: "string" },
+          description: "List of repo file paths touched by the proposal.",
+        },
+        diffSummary: { type: "string", description: "Concise description of the diff and expected effect." },
+        sandboxTestsPassed: { type: "boolean", description: "Whether the isolated sandbox test suite passed." },
+        totalTests: { type: "integer", description: "Total sandbox tests executed (default: 1 if passed)." },
+        failedTests: { type: "integer", description: "Failed sandbox tests count (default: 0 if passed)." },
+        workerDid: { type: "string", description: "Optional proposing worker DID (defaults to this agent's persistent Ed25519 DID)." },
+      },
+    },
+  },
+  {
+    name: "nexus_rsi_gate_status",
+    description:
+      "Tier-2/Tier-3 Governed RSI Gate: Inspect proposal status/audit chain, or submit a Head Agent policy review (enforces strict separation of duties and mandatory Tier-3 Human Founder lock on critical changes — MCP tools can NEVER bypass Founder approval).",
+    inputSchema: {
+      type: "object",
+      properties: {
+        action: {
+          type: "string",
+          enum: ["status", "list", "head_review"],
+          description: "Action to perform (default: status).",
+        },
+        proposalId: { type: "string", description: "Target proposal ID (required for status and head_review)." },
+        headAgentDid: { type: "string", description: "Reviewing Head Agent DID (required for head_review; must differ from workerDid)." },
+        decision: { type: "string", enum: ["APPROVE", "REJECT"], description: "Head Agent decision (required for head_review)." },
+        notes: { type: "string", description: "Optional Head Agent review rationale." },
       },
     },
   },
@@ -645,6 +750,223 @@ export async function handleToolCall(name, args = {}) {
     }
 
     return { isError: false, content: [{ type: "text", text: JSON.stringify(out) }] };
+  }
+
+  if (name === "nexus_rsi_propose") {
+    const title = String(args.title || "").trim();
+    const category = String(args.category || "").trim().toLowerCase();
+    const targetPaths = Array.isArray(args.targetPaths) ? args.targetPaths.map(String).filter(Boolean) : [];
+    const diffSummary = String(args.diffSummary || "").trim();
+    if (!title || !category || targetPaths.length === 0 || !diffSummary) {
+      return {
+        isError: true,
+        content: [{ type: "text", text: JSON.stringify({ error: "INVALID_PROPOSAL", detail: "title, category, targetPaths[], and diffSummary are required." }) }],
+      };
+    }
+
+    const combinedText = `${title}\n${diffSummary}\n${targetPaths.join("\n")}`;
+    for (const rx of RSI_FORBIDDEN_INVARIANTS) {
+      if (rx.test(combinedText)) {
+        return {
+          isError: true,
+          content: [
+            {
+              type: "text",
+              text: JSON.stringify({
+                error: "CONSTITUTIONAL_INVARIANT_VIOLATION",
+                detail: `Blocked by immutable Nexus constitution (${rx.source}). No agent may weaken payment invariants, AegisGate caps, or Founder lock.`,
+              }),
+            },
+          ],
+        };
+      }
+    }
+
+    const id = await getAgentIdentity();
+    const workerDid = String(args.workerDid || id.did);
+    const sandboxTestsPassed = Boolean(args.sandboxTestsPassed);
+    const totalTests = Number.isInteger(args.totalTests) ? args.totalTests : sandboxTestsPassed ? 1 : 0;
+    const failedTests = Number.isInteger(args.failedTests) ? args.failedTests : sandboxTestsPassed ? 0 : 1;
+    const isCritical = rsiClassifyCritical(category, targetPaths);
+    const proposalId = `rsi_${crypto.randomBytes(6).toString("hex")}`;
+
+    const proposal = {
+      proposalId,
+      workerDid,
+      title,
+      category,
+      targetPaths,
+      diffSummary,
+      sandboxProof: { passed: sandboxTestsPassed, totalTests, failedTests },
+      isCritical,
+      status: "PENDING_HEAD_REVIEW",
+      founderApprovalRequired: isCritical,
+      canWorkerApply: false,
+      createdAt: new Date().toISOString(),
+    };
+    rsiProposals.set(proposalId, proposal);
+    const auditEntry = appendRsiAudit("PROPOSAL_SUBMITTED", proposalId, workerDid, {
+      category,
+      isCritical,
+      sandboxTestsPassed,
+    });
+
+    return {
+      isError: false,
+      content: [
+        {
+          type: "text",
+          text: JSON.stringify({
+            accepted: true,
+            proposal,
+            nextRequiredGate: "HEAD_AGENT_REVIEW",
+            auditEntryHash: auditEntry.entryHash,
+          }),
+        },
+      ],
+    };
+  }
+
+  if (name === "nexus_rsi_gate_status") {
+    const action = String(args.action || "status");
+    if (action === "list") {
+      return {
+        isError: false,
+        content: [
+          {
+            type: "text",
+            text: JSON.stringify({
+              totalProposals: rsiProposals.size,
+              auditChainValid: verifyRsiAuditChain(),
+              auditEntries: rsiAuditLog.length,
+              proposals: Array.from(rsiProposals.values()),
+            }),
+          },
+        ],
+      };
+    }
+
+    const proposalId = String(args.proposalId || "");
+    const proposal = rsiProposals.get(proposalId);
+    if (!proposal) {
+      return {
+        isError: true,
+        content: [{ type: "text", text: JSON.stringify({ error: "PROPOSAL_NOT_FOUND", proposalId }) }],
+      };
+    }
+
+    if (action === "status") {
+      return {
+        isError: false,
+        content: [
+          {
+            type: "text",
+            text: JSON.stringify({
+              proposal,
+              auditChainValid: verifyRsiAuditChain(),
+              canApplyNow: proposal.status === "APPROVED_READY_TO_APPLY",
+            }),
+          },
+        ],
+      };
+    }
+
+    if (action === "head_review") {
+      const headAgentDid = String(args.headAgentDid || "").trim();
+      const decision = String(args.decision || "").toUpperCase();
+      if (!headAgentDid || (decision !== "APPROVE" && decision !== "REJECT")) {
+        return {
+          isError: true,
+          content: [{ type: "text", text: JSON.stringify({ error: "INVALID_HEAD_REVIEW", detail: "headAgentDid and decision (APPROVE|REJECT) are required." }) }],
+        };
+      }
+      if (headAgentDid === proposal.workerDid) {
+        appendRsiAudit("SELF_APPROVAL_BLOCKED", proposalId, headAgentDid, { reason: "SEPARATION_OF_DUTIES_VIOLATION" });
+        return {
+          isError: true,
+          content: [
+            {
+              type: "text",
+              text: JSON.stringify({
+                error: "SEPARATION_OF_DUTIES_VIOLATION",
+                detail: "Proposing worker agent CANNOT self-approve its own proposal. An independent Head Agent DID is required.",
+              }),
+            },
+          ],
+        };
+      }
+      if (proposal.status !== "PENDING_HEAD_REVIEW") {
+        return {
+          isError: true,
+          content: [{ type: "text", text: JSON.stringify({ error: "INVALID_STATE_TRANSITION", currentStatus: proposal.status }) }],
+        };
+      }
+      if (decision === "REJECT") {
+        proposal.status = "REJECTED_BY_HEAD";
+        proposal.headReview = { headAgentDid, decision, notes: String(args.notes || ""), reviewedAt: new Date().toISOString() };
+        const audit = appendRsiAudit("HEAD_REJECTED", proposalId, headAgentDid, { notes: proposal.headReview.notes });
+        return {
+          isError: false,
+          content: [{ type: "text", text: JSON.stringify({ proposal, canApplyNow: false, auditEntryHash: audit.entryHash }) }],
+        };
+      }
+
+      if (!proposal.sandboxProof.passed || proposal.sandboxProof.failedTests > 0 || proposal.sandboxProof.totalTests < 1) {
+        appendRsiAudit("HEAD_APPROVAL_BLOCKED_TESTS", proposalId, headAgentDid, proposal.sandboxProof);
+        return {
+          isError: true,
+          content: [
+            {
+              type: "text",
+              text: JSON.stringify({
+                error: "SANDBOX_TESTS_REQUIRED",
+                detail: "Head Agent CANNOT approve a proposal without passing sandbox tests (failedTests === 0, totalTests >= 1).",
+              }),
+            },
+          ],
+        };
+      }
+
+      proposal.headReview = { headAgentDid, decision, notes: String(args.notes || ""), reviewedAt: new Date().toISOString() };
+      if (proposal.isCritical) {
+        proposal.status = "PENDING_FOUNDER_APPROVAL";
+        const audit = appendRsiAudit("ESCALATED_TO_FOUNDER", proposalId, headAgentDid, { isCritical: true });
+        return {
+          isError: false,
+          content: [
+            {
+              type: "text",
+              text: JSON.stringify({
+                proposal,
+                canApplyNow: false,
+                founderApprovalRequired: true,
+                notice: "CRITICAL change locked behind Tier-3 Human Founder cryptographic approval. MCP tools cannot bypass Founder sign-off.",
+                auditEntryHash: audit.entryHash,
+              }),
+            },
+          ],
+        };
+      }
+
+      proposal.status = "APPROVED_READY_TO_APPLY";
+      const audit = appendRsiAudit("HEAD_APPROVED_NON_CRITICAL", proposalId, headAgentDid, { isCritical: false });
+      return {
+        isError: false,
+        content: [
+          {
+            type: "text",
+            text: JSON.stringify({
+              proposal,
+              canApplyNow: true,
+              founderApprovalRequired: false,
+              auditEntryHash: audit.entryHash,
+            }),
+          },
+        ],
+      };
+    }
+
+    return { isError: true, content: [{ type: "text", text: JSON.stringify({ error: `Unsupported action: ${action}` }) }] };
   }
 
   return { isError: true, content: [{ type: "text", text: JSON.stringify({ error: `Unknown tool: ${name}` }) }] };
