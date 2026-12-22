@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="no-referrer" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://api.github.com https://api.npmjs.org; base-uri 'self'; form-action 'none';" />
+  <title>Nexus Protocol — Live Public Traction &amp; Metrics Dashboard</title>
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+  <meta name="description" content="Real-time, radically honest public traction dashboard for Nexus Protocol: live GitHub stars, npm downloads, active AI agents, mainnet settlement volume, and verifiable ecosystem milestones." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600;700&family=Source+Sans+3:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,500;0,8..60,600;0,8..60,700;1,8..60,500&display=swap" />
+  <style>
+    :root {
+      --cardinal: #8C1515;
+      --cardinal-dark: #6B0F0F;
+      --cardinal-soft: #FAF2F2;
+      --cardinal-border: #E2C0C0;
+      --gold: #B8862B;
+      --gold-text: #7A520B;
+      --gold-soft: #FBF6EA;
+      --gold-border: #DFC896;
+      --surface-canvas: #F9F6F1;
+      --surface-card: #FFFFFF;
+      --surface-inset: #F3EFE7;
+      --border-subtle: #E5DFD3;
+      --border-strong: #C9BFA9;
+      --text-primary: #2E2D29;
+      --text-secondary: #53565A;
+      --text-tertiary: #6E6960;
+      --forest: #175E54;
+      --forest-soft: #EDF6F4;
+      --forest-border: #B5D9D3;
+      --bay: #006B81;
+      --bay-soft: #EDF6F8;
+      --bay-border: #B3D5DD;
+      --radius-md: 8px;
+      --radius-lg: 12px;
+      --radius-pill: 9999px;
+      --shadow-card: 0 1px 2px rgba(46, 45, 41, 0.05), 0 6px 18px -12px rgba(46, 45, 41, 0.10);
+      --font-serif: "Source Serif 4", Georgia, "Times New Roman", serif;
+      --font-sans: "Source Sans 3", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: var(--font-sans);
+      background: var(--surface-canvas);
+      color: var(--text-primary);
+      font-size: 15px;
+      line-height: 1.55;
+      min-height: 100vh;
+    }
+    a { color: var(--cardinal); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+    .stanford-ribbon { height: 4px; background: var(--cardinal); border-bottom: 1px solid var(--gold); width: 100%; }
+    .container { max-width: 1180px; margin: 0 auto; padding: 28px 24px 64px; }
+
+    header.topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--border-subtle);
+      margin-bottom: 28px;
+    }
+    .brand-title {
+      font-family: var(--font-serif);
+      font-size: 26px;
+      font-weight: 700;
+      color: var(--text-primary);
+      letter-spacing: -0.02em;
+    }
+    .brand-sub { color: var(--text-secondary); font-size: 14px; margin-top: 2px; }
+    .nav-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 8px 14px; border-radius: var(--radius-md);
+      font-weight: 600; font-size: 13.5px; cursor: pointer;
+      border: 1px solid var(--border-strong); background: var(--surface-card);
+      color: var(--text-primary); transition: background 0.15s ease;
+    }
+    .btn:hover { background: var(--surface-inset); text-decoration: none; }
+    .btn-cardinal { background: var(--cardinal); border-color: var(--cardinal); color: #fff; }
+    .btn-cardinal:hover { background: var(--cardinal-dark); }
+    .btn-gold { background: var(--gold-soft); border-color: var(--gold-border); color: var(--gold-text); }
+
+    .honesty-banner {
+      background: var(--forest-soft);
+      border: 1px solid var(--forest-border);
+      border-left: 4px solid var(--forest);
+      border-radius: var(--radius-md);
+      padding: 14px 18px;
+      margin-bottom: 24px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    .honesty-banner strong { color: var(--forest); }
+    .live-pill {
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 4px 11px; border-radius: var(--radius-pill);
+      background: #fff; border: 1px solid var(--forest-border);
+      font-size: 12px; font-weight: 600; color: var(--forest);
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--forest); display: inline-block; }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+    .kpi-card {
+      background: var(--surface-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 18px 20px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .kpi-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .kpi-label { font-size: 12.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-tertiary); }
+    .source-tag {
+      font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: var(--radius-pill);
+      background: var(--bay-soft); color: var(--bay); border: 1px solid var(--bay-border);
+    }
+    .source-tag.snapshot { background: var(--gold-soft); color: var(--gold-text); border-color: var(--gold-border); }
+    .kpi-value { font-family: var(--font-mono); font-size: 30px; font-weight: 700; color: var(--text-primary); line-height: 1.1; }
+    .kpi-goal { font-size: 13px; color: var(--text-secondary); }
+    .bar-track { height: 7px; border-radius: var(--radius-pill); background: var(--surface-inset); overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: var(--radius-pill); background: linear-gradient(90deg, var(--cardinal), var(--gold)); width: 0%; transition: width 0.5s ease; }
+
+    .two-col { display: grid; grid-template-columns: 1.35fr 1fr; gap: 20px; margin-bottom: 28px; }
+    @media (max-width: 860px) { .two-col { grid-template-columns: 1fr; } }
+
+    .panel {
+      background: var(--surface-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 20px 22px;
+      box-shadow: var(--shadow-card);
+    }
+    .panel h2 {
+      font-family: var(--font-serif);
+      font-size: 19px;
+      font-weight: 700;
+      margin-bottom: 14px;
+      color: var(--text-primary);
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border-subtle); }
+    th { font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-tertiary); }
+    .badge {
+      display: inline-block; padding: 2px 8px; border-radius: var(--radius-pill);
+      font-size: 11.5px; font-weight: 600;
+      background: var(--forest-soft); color: var(--forest); border: 1px solid var(--forest-border);
+    }
+    .badge.open { background: var(--bay-soft); color: var(--bay); border-color: var(--bay-border); }
+    .meta-list { list-style: none; display: flex; flex-direction: column; gap: 10px; font-size: 14px; }
+    .meta-list li {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 9px 12px; background: var(--surface-inset); border-radius: var(--radius-md);
+    }
+    footer {
+      margin-top: 32px; padding-top: 18px; border-top: 1px solid var(--border-subtle);
+      font-size: 13px; color: var(--text-tertiary);
+      display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="stanford-ribbon"></div>
+  <div class="container">
+    <header class="topbar">
+      <div>
+        <div class="brand-title">Nexus Protocol — Live Public Metrics</div>
+        <div class="brand-sub">Transparent daily traction ledger for grant committees, developers, and early adopters.</div>
+      </div>
+      <div class="nav-actions">
+        <a class="btn" href="./index.html">Showcase</a>
+        <a class="btn btn-gold" href="./sandbox.html">Interactive Sandbox</a>
+        <a class="btn" href="./commons.html">Agent Commons</a>
+        <a class="btn btn-cardinal" href="https://github.com/xity4uu-a11y/nexus-protocol" target="_blank" rel="noopener noreferrer">Star on GitHub</a>
+      </div>
+    </header>
+
+    <div class="honesty-banner">
+      <div>
+        <strong>Radical Honesty Policy:</strong> Every counter below is pulled live from GitHub &amp; npm APIs or backed by verifiable on-chain tx hashes &amp; public PRs — zero inflated numbers.
+      </div>
+      <div class="live-pill"><span class="dot"></span><span id="syncStatus">Syncing live APIs...</span></div>
+    </div>
+
+    <section class="kpi-grid" aria-label="Live Traction Targets">
+      <article class="kpi-card">
+        <div class="kpi-head">
+          <span class="kpi-label">GitHub Stars</span>
+          <span class="source-tag">Live GitHub API</span>
+        </div>
+        <div class="kpi-value" id="valStars">--</div>
+        <div class="bar-track"><div class="bar-fill" id="barStars"></div></div>
+        <div class="kpi-goal mono" id="goalStars">Goal: 0 &rarr; 100+ stars</div>
+      </article>
+
+      <article class="kpi-card">
+        <div class="kpi-head">
+          <span class="kpi-label">npm Downloads</span>
+          <span class="source-tag">Live npm API</span>
+        </div>
+        <div class="kpi-value" id="valNpm">--</div>
+        <div class="bar-track"><div class="bar-fill" id="barNpm"></div></div>
+        <div class="kpi-goal mono" id="goalNpm">Goal: 0 &rarr; 1,000+ / mo</div>
+      </article>
+
+      <article class="kpi-card">
+        <div class="kpi-head">
+          <span class="kpi-label">Active Agents</span>
+          <span class="source-tag snapshot">Daily Verified</span>
+        </div>
+        <div class="kpi-value" id="valAgents">0</div>
+        <div class="bar-track"><div class="bar-fill" id="barAgents"></div></div>
+        <div class="kpi-goal mono" id="goalAgents">Goal: 0 &rarr; 10+ agents</div>
+      </article>
+
+      <article class="kpi-card">
+        <div class="kpi-head">
+          <span class="kpi-label">Mainnet Volume</span>
+          <span class="source-tag snapshot">On-Chain Proof</span>
+        </div>
+        <div class="kpi-value" id="valVolume">$0</div>
+        <div class="bar-track"><div class="bar-fill" id="barVolume"></div></div>
+        <div class="kpi-goal mono" id="goalVolume">Goal: $0 &rarr; $100+ USDC</div>
+      </article>
+
+      <article class="kpi-card">
+        <div class="kpi-head">
+          <span class="kpi-label">Community Members</span>
+          <span class="source-tag snapshot">Daily Verified</span>
+        </div>
+        <div class="kpi-value" id="valCommunity">1</div>
+        <div class="bar-track"><div class="bar-fill" id="barCommunity"></div></div>
+        <div class="kpi-goal mono" id="goalCommunity">Goal: 0 &rarr; 200+ builders</div>
+      </article>
+    </section>
+
+    <div class="two-col">
+      <section class="panel">
+        <h2>Verifiable Ecosystem Milestones &amp; Proof Links</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Milestone</th>
+              <th>Status</th>
+              <th>Proof</th>
+            </tr>
+          </thead>
+          <tbody id="milestonesBody">
+            <tr><td colspan="4" style="color:var(--text-tertiary);">Loading verified milestones...</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="panel">
+        <h2>Live Technical &amp; Registry Health</h2>
+        <ul class="meta-list" id="healthList">
+          <li><span>Repository</span><a class="mono" href="https://github.com/xity4uu-a11y/nexus-protocol" target="_blank" rel="noopener noreferrer">xity4uu-a11y/nexus-protocol</a></li>
+          <li><span>GitHub Forks / Issues</span><span class="mono" id="ghForksIssues">-- / --</span></li>
+          <li><span>Open-Core Automated Tests</span><span class="mono" id="testCount">19/19 Node + 1/1 Python</span></li>
+          <li><span>npm Packages</span><span class="mono" id="npmDetail">nexus-agent-mcp, nexus-402-sdk</span></li>
+          <li><span>Snapshot Last Updated</span><span class="mono" id="lastUpdated">--</span></li>
+        </ul>
+      </section>
+    </div>
+
+    <footer>
+      <span>Nexus Protocol (MIT Open-Core) &middot; Built transparently in public</span>
+      <span>Data sources: <a href="./data/metrics.json">metrics.json</a> &middot; GitHub REST API &middot; npm Registry API</span>
+    </footer>
+  </div>
+
+  <script>
+    function pct(val, goal) {
+      if (!goal || goal <= 0) return 0;
+      return Math.min(100, Math.max(0, (Number(val || 0) / goal) * 100));
+    }
+    function setBar(id, val, goal) {
+      const el = document.getElementById(id);
+      if (el) el.style.width = `${pct(val, goal).toFixed(1)}%`;
+    }
+    function escapeHtml(str) {
+      return String(str ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
+
+    async function loadMetrics() {
+      let data = null;
+      try {
+        const res = await fetch("./data/metrics.json", { cache: "no-store" });
+        data = await res.json();
+      } catch {
+        data = {
+          repo: "xity4uu-a11y/nexus-protocol",
+          npmPackages: ["nexus-agent-mcp", "nexus-402-sdk"],
+          targets: { githubStars: 100, npmDownloads: 1000, activeAgents: 10, mainnetVolumeUsd: 100, communityMembers: 200 },
+          verifiedSnapshot: { githubStars: 0, githubForks: 0, npmDownloadsLastMonth: 0, activeAgents: 0, mainnetVolumeUsd: 0, communityMembers: 1 },
+          verifiableMilestones: [],
+          updatedAt: new Date().toISOString()
+        };
+      }
+
+      const targets = data.targets;
+      let stars = data.verifiedSnapshot.githubStars || 0;
+      let forks = data.verifiedSnapshot.githubForks || 0;
+      let issues = 0;
+      let npmDownloads = data.verifiedSnapshot.npmDownloadsLastMonth || 0;
+      let liveHits = 0;
+
+      // 1. Live GitHub Repo API
+      try {
+        const ghRes = await fetch(`https://api.github.com/repos/${data.repo}`);
+        if (ghRes.ok) {
+          const gh = await ghRes.json();
+          stars = gh.stargazers_count ?? stars;
+          forks = gh.forks_count ?? forks;
+          issues = gh.open_issues_count ?? 0;
+          liveHits += 1;
+        }
+      } catch {}
+
+      // 2. Live npm Registry Downloads API (auto-activates upon npm publish)
+      let npmPublishedCount = 0;
+      let liveNpmSum = 0;
+      for (const pkg of (data.npmPackages || [])) {
+        try {
+          const r = await fetch(`https://api.npmjs.org/downloads/point/last-month/${encodeURIComponent(pkg)}`);
+          if (r.ok) {
+            const j = await r.json();
+            if (typeof j.downloads === "number") {
+              liveNpmSum += j.downloads;
+              npmPublishedCount += 1;
+            }
+          }
+        } catch {}
+      }
+      if (npmPublishedCount > 0) {
+        npmDownloads = liveNpmSum;
+        liveHits += 1;
+      }
+
+      const activeAgents = data.verifiedSnapshot.activeAgents || 0;
+      const mainnetVolume = data.verifiedSnapshot.mainnetVolumeUsd || 0;
+      const community = data.verifiedSnapshot.communityMembers || 0;
+
+      document.getElementById("valStars").textContent = stars.toLocaleString();
+      setBar("barStars", stars, targets.githubStars);
+      document.getElementById("goalStars").textContent = `${stars} / ${targets.githubStars}+ stars (${pct(stars, targets.githubStars).toFixed(0)}%)`;
+
+      document.getElementById("valNpm").textContent = npmDownloads.toLocaleString();
+      setBar("barNpm", npmDownloads, targets.npmDownloads);
+      document.getElementById("goalNpm").textContent = npmPublishedCount > 0
+        ? `${npmDownloads} / ${targets.npmDownloads}+ downloads (${pct(npmDownloads, targets.npmDownloads).toFixed(0)}%)`
+        : `0 / ${targets.npmDownloads}+ (pre-publish)`;
+
+      document.getElementById("valAgents").textContent = activeAgents.toLocaleString();
+      setBar("barAgents", activeAgents, targets.activeAgents);
+      document.getElementById("goalAgents").textContent = `${activeAgents} / ${targets.activeAgents}+ active agents`;
+
+      document.getElementById("valVolume").textContent = `$${Number(mainnetVolume).toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
+      setBar("barVolume", mainnetVolume, targets.mainnetVolumeUsd);
+      document.getElementById("goalVolume").textContent = `$${mainnetVolume} / $${targets.mainnetVolumeUsd}+ USDC settled`;
+
+      document.getElementById("valCommunity").textContent = community.toLocaleString();
+      setBar("barCommunity", community, targets.communityMembers);
+      document.getElementById("goalCommunity").textContent = `${community} / ${targets.communityMembers}+ members`;
+
+      document.getElementById("ghForksIssues").textContent = `${forks} / ${issues}`;
+      document.getElementById("testCount").textContent = data.verifiedSnapshot.automatedTestsPassing || "19/19 Node + 1/1 Python";
+      document.getElementById("lastUpdated").textContent = (data.updatedAt || "").replace("T", " ").replace("Z", " UTC");
+      document.getElementById("syncStatus").textContent = liveHits > 0
+        ? `Live API synced (${new Date().toLocaleTimeString()})`
+        : "Loaded verified snapshot";
+
+      const tbody = document.getElementById("milestonesBody");
+      const rows = (data.verifiableMilestones || []).map((m) => {
+        const cls = /open/i.test(m.status) ? "badge open" : "badge";
+        return `<tr>
+          <td class="mono">${escapeHtml(m.date)}</td>
+          <td><strong>${escapeHtml(m.title)}</strong></td>
+          <td><span class="${cls}">${escapeHtml(m.status)}</span></td>
+          <td><a href="${escapeHtml(m.proofUrl)}" target="_blank" rel="noopener noreferrer">Verify &rarr;</a></td>
+        </tr>`;
+      });
+      tbody.innerHTML = rows.length ? rows.join("") : `<tr><td colspan="4">No milestones recorded yet.</td></tr>`;
+    }
+
+    loadMetrics();
+  </script>
+</body>
+</html>

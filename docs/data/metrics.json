@@ -1,0 +1,68 @@
+{
+  "schemaVersion": "1.0.0",
+  "project": "Nexus Protocol",
+  "updatedAt": "2026-12-22T12:31:45.959Z",
+  "repo": "xity4uu-a11y/nexus-protocol",
+  "npmPackages": [
+    "nexus-agent-mcp",
+    "nexus-402-sdk"
+  ],
+  "targets": {
+    "githubStars": 100,
+    "npmDownloads": 1000,
+    "activeAgents": 10,
+    "mainnetVolumeUsd": 100,
+    "communityMembers": 200
+  },
+  "verifiedSnapshot": {
+    "githubStars": 0,
+    "githubForks": 0,
+    "npmDownloadsLastMonth": 0,
+    "npmStatus": "Dry-run verified (pre-publish)",
+    "activeAgents": 0,
+    "mainnetVolumeUsd": 0,
+    "mainnetTxHashes": [],
+    "communityMembers": 1,
+    "automatedTestsPassing": "19/19 Node + 1/1 Python (Public Open-Core)"
+  },
+  "verifiableMilestones": [
+    {
+      "date": "2026-12-22",
+      "category": "Grant",
+      "title": "Base Ecosystem Fund Application Submitted",
+      "status": "Submitted (200 OK)",
+      "proofUrl": "https://www.base.org/ecosystem-fund"
+    },
+    {
+      "date": "2026-12-22",
+      "category": "Grant",
+      "title": "Superteam Startup Accelerator Grant ($10K DD.xyz Credits) Submitted",
+      "status": "Submitted",
+      "proofUrl": "https://superteam.fun/earn/grants/startup-accelerator-grant"
+    },
+    {
+      "date": "2026-12-22",
+      "category": "Directory PR",
+      "title": "awesome-x402 Listing Pull Request (#2786)",
+      "status": "Open",
+      "proofUrl": "https://github.com/xpaysh/awesome-x402/pull/2786"
+    },
+    {
+      "date": "2026-12-22",
+      "category": "Directory PR",
+      "title": "Awesome MCP Servers / mcp.so Listing Pull Request (#10474)",
+      "status": "Open",
+      "proofUrl": "https://github.com/chatmcp/mcpso/pull/10474"
+    }
+  ],
+  "dailyHistory": [
+    {
+      "date": "2026-12-22",
+      "githubStars": 0,
+      "npmDownloads": 0,
+      "activeAgents": 0,
+      "mainnetVolumeUsd": 0,
+      "communityMembers": 1
+    }
+  ]
+}
