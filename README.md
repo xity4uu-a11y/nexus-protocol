@@ -31,7 +31,18 @@
   <a href="https://github.com/xity4uu-a11y/nexus-protocol/releases/tag/v1.0.0"><img src="https://img.shields.io/badge/Release-v1.1_Hardened-175E54?style=flat-square" alt="Release v1.1 Hardened" /></a>
   <a href="https://xity4uu-a11y.github.io/nexus-protocol/commons.html"><img src="https://img.shields.io/badge/Nexus_Commons-TrustRank--402-B8862B?style=flat-square" alt="Nexus Commons TrustRank-402" /></a>
   <a href="https://github.com/xity4uu-a11y/nexus-protocol/stargazers"><img src="https://img.shields.io/github/stars/xity4uu-a11y/nexus-protocol?style=flat-square&color=8C1515" alt="GitHub Stars" /></a>
+  <a href="./sdk/typescript/package.json"><img src="https://img.shields.io/badge/SDK_(TS_%26_Python)-v1.0.0-0F766E?style=flat-square" alt="SDK v1.0.0" /></a>
+  <a href="https://github.com/xity4uu-a11y/nexus-protocol/commits/main"><img src="https://img.shields.io/github/last-commit/xity4uu-a11y/nexus-protocol?style=flat-square&color=2E2D29" alt="Last Commit" /></a>
+  <a href="https://nexusprotocols.blogspot.com/"><img src="https://img.shields.io/badge/Architecture_Blog-Nexus_Protocol-8C1515?style=flat-square" alt="Architecture Blog" /></a>
+  <a href="https://x.com/NexusProtocols"><img src="https://img.shields.io/badge/X-@NexusProtocols-111111?style=flat-square&logo=x&logoColor=white" alt="X @NexusProtocols" /></a>
 </p>
+
+<br />
+
+<a href="https://xity4uu-a11y.github.io/nexus-protocol/sandbox.html">
+  <img src="./docs/assets/sandbox-live-preview.png" alt="Nexus Protocol Live HTTP 402 Cryptographic Settlement Sandbox" width="92%" />
+</a>
+<p><sub><em>Live Client-Side Simulation: HTTP 402 Challenge → WebCrypto Signature → ZK &amp; Nonce Check → Atomic USDC Settlement</em></sub></p>
 
 </div>
 
@@ -75,7 +86,19 @@ Stripe's **&#36;0.30 fixed floor** turns a &#36;0.02 AI agent API call into a **
       <br/>
       <em>Curve note: Browser sandbox executes WebCrypto ECDSA P-256 for universal browser support; production SDKs, MCP server, and clearing router execute RFC 8032 Ed25519.</em>
     </sub>
-  </p>
+    <a href="./sdk/typescript/package.json"><img src="https://img.shields.io/badge/SDK_(TS_%26_Python)-v1.0.0-0F766E?style=flat-square" alt="SDK v1.0.0" /></a>
+  <a href="https://github.com/xity4uu-a11y/nexus-protocol/commits/main"><img src="https://img.shields.io/github/last-commit/xity4uu-a11y/nexus-protocol?style=flat-square&color=2E2D29" alt="Last Commit" /></a>
+  <a href="https://nexusprotocols.blogspot.com/"><img src="https://img.shields.io/badge/Architecture_Blog-Nexus_Protocol-8C1515?style=flat-square" alt="Architecture Blog" /></a>
+  <a href="https://x.com/NexusProtocols"><img src="https://img.shields.io/badge/X-@NexusProtocols-111111?style=flat-square&logo=x&logoColor=white" alt="X @NexusProtocols" /></a>
+</p>
+
+<br />
+
+<a href="https://xity4uu-a11y.github.io/nexus-protocol/sandbox.html">
+  <img src="./docs/assets/sandbox-live-preview.png" alt="Nexus Protocol Live HTTP 402 Cryptographic Settlement Sandbox" width="92%" />
+</a>
+<p><sub><em>Live Client-Side Simulation: HTTP 402 Challenge → WebCrypto Signature → ZK &amp; Nonce Check → Atomic USDC Settlement</em></sub></p>
+
 </div>
 
 <details>
