@@ -1,0 +1,20 @@
+#!/usr/bin/env sh
+node -e '
+const { execSync } = require("node:child_process");
+const staged = execSync("git diff --cached --name-only --diff-filter=ACM", { encoding: "utf8" }).split(/\r?\n/).filter(Boolean);
+const badFileRx = /(^|\/)(\.env($|\.(?!example$))|investor\/|services\/nexus-|packages\/(agent-id|aegis-mesh|agent-cloud)\/|LICENSE-PROPRIETARY|.*\.(key|pem|jwk|p12|pfx|vault)$)/i;
+const leakRx = /(-----BEGIN [A-Z ]*PRIVATE KEY-----|gh[po]_[A-Za-z0-9]{20,}|sk-(proj|ant)-[A-Za-z0-9_-]{20,}|AKIA[0-9A-Z]{16}|0x13115021|nexus-enterprise-suite|xity4uu@gmail|artex-colab|trycloudflare\.com)/i;
+const violations = [];
+for (const f of staged) {
+  if (badFileRx.test(f)) violations.push(`BLOCKED_PROPRIETARY_OR_SECRET_FILE: ${f}`);
+  if (f === ".githooks/pre-commit") continue;
+  try {
+    const content = execSync(`git show ":${f}"`, { encoding: "utf8", maxBuffer: 10 * 1024 * 1024 });
+    if (leakRx.test(content)) violations.push(`BLOCKED_PUBLIC_LEAK_CONTENT: ${f}`);
+  } catch {}
+}
+if (violations.length) {
+  console.error("NEXUS PUBLIC ZERO-LEAK PRE-COMMIT BLOCK:\n" + violations.join("\n"));
+  process.exit(1);
+}
+'
